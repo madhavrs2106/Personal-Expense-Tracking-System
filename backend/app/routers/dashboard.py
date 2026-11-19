@@ -2,6 +2,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func
+from ..core.budgets import ensure_default_budgets
 from ..database.db import get_db
 from ..database.models import Income, Expense, Budget, User
 from .auth import get_current_user
@@ -12,6 +13,10 @@ def _next_month_start(moment: datetime) -> datetime:
     if moment.month == 12:
         return datetime(moment.year + 1, 1, 1)
     return datetime(moment.year, moment.month + 1, 1)
+
+def _month_bounds(moment: datetime):
+    start = datetime(moment.year, moment.month, 1)
+    return start, _next_month_start(start)
 
 @router.get("/summary")
 def get_dashboard_summary(
@@ -62,24 +67,46 @@ def get_dashboard_summary(
     ]
 
     # Budget Progress (current calendar month only, matching the "Monthly" label)
-    now = datetime.utcnow()
-    month_start = datetime(now.year, now.month, 1)
-    month_end = _next_month_start(month_start)
+    ensure_default_budgets(db, current_user.id)
 
-    budgets = db.query(Budget).filter(Budget.user_id == current_user.id).all()
+    budgets = db.query(Budget).filter(
+        Budget.user_id == current_user.id
+    ).order_by(Budget.id).all()
+
+    now = datetime.utcnow()
+    budget_month = now
+    month_start, month_end = _month_bounds(now)
+
+    def spent_by_category(start: datetime, end: datetime):
+        rows = db.query(Expense.category, func.sum(Expense.amount)).filter(
+            Expense.user_id == current_user.id,
+            Expense.date >= start,
+            Expense.date < end
+        ).group_by(Expense.category).all()
+        return {category: float(amount) for category, amount in rows}
+
+    spent = spent_by_category(month_start, month_end)
+
+    # If nothing has been recorded in the current month yet (for example on
+    # accounts whose latest data is older), fall back to the most recent month
+    # that has expenses so the progress bars stay meaningful.
+    if budgets and sum(spent.values()) == 0:
+        latest_date = db.query(func.max(Expense.date)).filter(
+            Expense.user_id == current_user.id
+        ).scalar()
+        if latest_date and (latest_date.year, latest_date.month) != (now.year, now.month):
+            budget_month = latest_date
+            month_start, month_end = _month_bounds(latest_date)
+            spent = spent_by_category(month_start, month_end)
+
     budget_status = []
     for b in budgets:
-        spent = db.query(func.sum(Expense.amount)).filter(
-            Expense.user_id == current_user.id,
-            Expense.category == b.category,
-            Expense.date >= month_start,
-            Expense.date < month_end
-        ).scalar() or 0.0
+        category_spent = spent.get(b.category, 0.0)
         budget_status.append({
             "category": b.category,
             "monthly_limit": b.monthly_limit,
-            "spent": spent,
-            "percentage": round(min((spent / b.monthly_limit) * 100, 100.0), 1) if b.monthly_limit > 0 else 0
+            "spent": category_spent,
+            "percentage": round(min((category_spent / b.monthly_limit) * 100, 100.0), 1) if b.monthly_limit > 0 else 0
         })
 
     # Anomaly Count
@@ -96,5 +123,7 @@ def get_dashboard_summary(
         "monthly_trends": monthly_trends,
         "category_distribution": category_distribution,
         "budget_status": budget_status,
+        "budget_month": budget_month.strftime("%b %Y"),
+        "budget_is_current_month": (budget_month.year, budget_month.month) == (now.year, now.month),
         "anomaly_count": anomaly_count
     }

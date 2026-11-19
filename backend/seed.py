@@ -8,6 +8,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from app.database.db import SessionLocal, engine, Base
 from app.database.models import User, Income, Expense, Budget, Category
+from app.core.budgets import DEFAULT_BUDGET_LIMITS
 from app.core.security import get_password_hash
 from app.ml.ml_engine import ml_engine
 
@@ -35,12 +36,8 @@ def seed_database():
     existing_budgets = db.query(Budget).filter(Budget.user_id == user.id).all()
     if not existing_budgets:
         budgets = [
-            Budget(user_id=user.id, category="Food & Dining", monthly_limit=15000),
-            Budget(user_id=user.id, category="Transportation", monthly_limit=8000),
-            Budget(user_id=user.id, category="Shopping", monthly_limit=12000),
-            Budget(user_id=user.id, category="Entertainment", monthly_limit=5000),
-            Budget(user_id=user.id, category="Utilities", monthly_limit=6000),
-            Budget(user_id=user.id, category="Housing", monthly_limit=25000),
+            Budget(user_id=user.id, category=category, monthly_limit=limit)
+            for category, limit in DEFAULT_BUDGET_LIMITS
         ]
         db.add_all(budgets)
         db.commit()

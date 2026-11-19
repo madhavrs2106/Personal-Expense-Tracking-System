@@ -48,3 +48,32 @@ def test_average_daily_spending_groups_by_day():
 def test_amounts_must_be_positive(model, amount):
     with pytest.raises(ValidationError):
         model(title="Test", amount=amount)
+
+
+@pytest.fixture
+def db_session():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from app.database.models import Base
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    session = sessionmaker(bind=engine)()
+    try:
+        yield session
+    finally:
+        session.close()
+
+
+def test_ensure_default_budgets_creates_them_once(db_session):
+    from app.core.budgets import DEFAULT_BUDGET_LIMITS, ensure_default_budgets
+    from app.database.models import Budget
+
+    ensure_default_budgets(db_session, 42)
+    budgets = db_session.query(Budget).filter(Budget.user_id == 42).all()
+    assert {b.category for b in budgets} == {category for category, _ in DEFAULT_BUDGET_LIMITS}
+
+    ensure_default_budgets(db_session, 42)
+    assert db_session.query(Budget).filter(Budget.user_id == 42).count() == len(DEFAULT_BUDGET_LIMITS)
+
+

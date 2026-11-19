@@ -211,29 +211,43 @@ export default function DashboardPage() {
 
       {/* Budget Progress Bars */}
       <div className="glass-card" style={{ marginBottom: '24px' }}>
-        <h3 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '16px' }}>
-          Monthly Category Budget Progress
-        </h3>
-        <div className="grid-2">
-          {(summary?.budget_status || []).map((b, idx) => (
-            <div key={idx} style={{ marginBottom: '12px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '6px' }}>
-                <span style={{ fontWeight: '600' }}>{b.category}</span>
-                <span style={{ color: 'var(--text-muted)' }}>
-                  ₹{b.spent.toLocaleString()} / ₹{b.monthly_limit.toLocaleString()} ({b.percentage}%)
-                </span>
-              </div>
-              <div style={{ width: '100%', height: '8px', background: 'rgba(0,0,0,0.2)', borderRadius: '4px', overflow: 'hidden' }}>
-                <div style={{
-                  width: `${b.percentage}%`,
-                  height: '100%',
-                  background: b.percentage > 90 ? 'var(--accent-danger)' : 'var(--accent-gradient)',
-                  borderRadius: '4px'
-                }} />
-              </div>
-            </div>
-          ))}
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
+          <h3 style={{ fontSize: '16px', fontWeight: '700' }}>
+            Monthly Category Budget Progress
+          </h3>
+          {summary?.budget_month && (
+            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+              {summary.budget_month}
+              {summary.budget_is_current_month === false ? ' · latest activity' : ''}
+            </span>
+          )}
         </div>
+        {(summary?.budget_status || []).length === 0 ? (
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+            No budgets configured yet. Add a category budget to track your monthly spending.
+          </p>
+        ) : (
+          <div className="grid-2">
+            {(summary?.budget_status || []).map((b, idx) => (
+              <div key={idx} style={{ marginBottom: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '6px' }}>
+                  <span style={{ fontWeight: '600' }}>{b.category}</span>
+                  <span style={{ color: 'var(--text-muted)' }}>
+                    ₹{b.spent.toLocaleString()} / ₹{b.monthly_limit.toLocaleString()} ({b.percentage}%)
+                  </span>
+                </div>
+                <div style={{ width: '100%', height: '8px', background: 'rgba(0,0,0,0.2)', borderRadius: '4px', overflow: 'hidden' }}>
+                  <div style={{
+                    width: `${b.percentage}%`,
+                    height: '100%',
+                    background: b.percentage > 90 ? 'var(--accent-danger)' : 'var(--accent-gradient)',
+                    borderRadius: '4px'
+                  }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <AddTransactionModal

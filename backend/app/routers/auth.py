@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy import func
 from sqlalchemy.orm import Session
+from ..core.budgets import ensure_default_budgets
 from ..database.db import get_db
 from ..database.models import User
 from ..schemas.schemas import UserRegister, UserLogin, UserOut, Token
@@ -52,6 +53,8 @@ def register(user_data: UserRegister, db: Session = Depends(get_db)):
     db.add(user)
     db.commit()
     db.refresh(user)
+
+    ensure_default_budgets(db, user.id)
 
     access_token = create_access_token(data={"sub": str(user.id)})
     return {
