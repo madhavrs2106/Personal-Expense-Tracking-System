@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional, List
 from datetime import datetime
 
@@ -13,13 +13,12 @@ class UserLogin(BaseModel):
     password: str
 
 class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     full_name: str
     email: str
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 class Token(BaseModel):
     access_token: str
@@ -29,28 +28,29 @@ class Token(BaseModel):
 # Income Schemas
 class IncomeCreate(BaseModel):
     title: str
-    amount: float
+    amount: float = Field(gt=0)
     category: str = "Salary"
     date: Optional[datetime] = None
     notes: Optional[str] = None
 
 class IncomeOut(IncomeCreate):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     user_id: int
     date: datetime
 
-    class Config:
-        from_attributes = True
-
 # Expense Schemas
 class ExpenseCreate(BaseModel):
     title: str
-    amount: float
+    amount: float = Field(gt=0)
     category: Optional[str] = None
     date: Optional[datetime] = None
     notes: Optional[str] = None
 
 class ExpenseOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     user_id: int
     title: str
@@ -61,20 +61,16 @@ class ExpenseOut(BaseModel):
     is_anomaly: bool
     anomaly_score: float
 
-    class Config:
-        from_attributes = True
-
 # Budget Schemas
 class BudgetCreate(BaseModel):
     category: str
-    monthly_limit: float
+    monthly_limit: float = Field(gt=0)
 
 class BudgetOut(BudgetCreate):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     user_id: int
-
-    class Config:
-        from_attributes = True
 
 # ML Prediction & Analytics Schemas
 class PredictCategoryRequest(BaseModel):

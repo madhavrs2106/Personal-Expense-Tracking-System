@@ -195,7 +195,11 @@ export default function AIFinancialHubPage() {
           Monitors daily spending baseline (Average daily: ₹{anomaliesData?.average_daily_spending?.toLocaleString() || '700'}) and flags transactions exceeding expected standard deviation.
         </p>
 
-        {anomaliesData?.items?.length === 0 ? (
+        {loading ? (
+          <div style={{ padding: '16px', color: 'var(--text-muted)', fontSize: '13px' }}>
+            Loading anomaly analysis...
+          </div>
+        ) : anomaliesData?.items?.length === 0 ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '16px', background: 'rgba(16, 185, 129, 0.1)', borderRadius: '10px', color: '#10b981' }}>
             <ShieldCheck size={20} />
             <span>No unusual spending anomalies detected. All transaction amounts are within normal expected bounds!</span>

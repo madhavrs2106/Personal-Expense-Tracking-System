@@ -1,0 +1,11 @@
+# Local-only / build artifacts (keeps the Vercel upload and bundles small)
+backend/venv/
+backend/.env
+backend/.pytest_cache/
+backend/**/__pycache__/
+backend/tests/
+backend/app/pets.db
+frontend/node_modules/
+frontend/dist/
+frontend/android/
+**/*.local

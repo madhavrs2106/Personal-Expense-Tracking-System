@@ -1,4 +1,5 @@
 import os
+from datetime import datetime
 import joblib
 import pandas as pd
 import numpy as np
@@ -141,10 +142,32 @@ class MLEngine:
             "top_categories": top_cats
         }
 
+    def average_daily_spending(self, user_expenses: List[Dict]) -> float:
+        """
+        Average amount spent per active day (not per transaction).
+        Each item needs an "amount" and should include a "date".
+        """
+        if not user_expenses:
+            return 0.0
+
+        daily_totals: Dict = {}
+        for expense in user_expenses:
+            amount = float(expense.get("amount", 0.0))
+            date = expense.get("date")
+            if isinstance(date, datetime):
+                day = date.date()
+            else:
+                day = date
+            daily_totals[day] = daily_totals.get(day, 0.0) + amount
+
+        if not daily_totals:
+            return 0.0
+        return round(sum(daily_totals.values()) / len(daily_totals), 2)
+
     def detect_anomaly(self, amount: float, user_expenses: List[Dict]) -> Tuple[bool, float, float]:
         """
         Detects if an expense amount is an anomaly compared to past user transaction history.
-        Returns: (is_anomaly, anomaly_score, average_daily)
+        Returns: (is_anomaly, anomaly_score, average_transaction_amount)
         """
         if not user_expenses or len(user_expenses) < 3:
             # Not enough baseline data, flag if exceptionally high (> 5000)
@@ -166,41 +189,66 @@ class MLEngine:
 
         return is_anomaly, score, round(float(mean_amt), 2)
 
+    @staticmethod
+    def _future_month_labels(monthly_totals: List[Dict], count: int = 3) -> List[str]:
+        """
+        Builds human-readable labels for the next `count` months.
+        Starts after the latest data point, or from the current month when the
+        history is stale, so forecasts never land in the past.
+        """
+        base = datetime.utcnow().replace(day=1)
+        if monthly_totals:
+            try:
+                last_month = datetime.strptime(monthly_totals[-1]["month"], "%Y-%m")
+                if last_month > base:
+                    base = last_month
+            except (KeyError, ValueError):
+                pass
+
+        labels = []
+        for offset in range(1, count + 1):
+            month_index = base.month - 1 + offset
+            year = base.year + month_index // 12
+            month = month_index % 12 + 1
+            labels.append(datetime(year, month, 1).strftime("%b %Y"))
+        return labels
+
     def forecast_expenses(self, monthly_totals: List[Dict]) -> List[Dict]:
         """
-        Predicts future 3 months of expenses using Holt-Winters / Exponential Trend model.
+        Predicts future 3 months of expenses using a linear trend with confidence bands.
         monthly_totals: List of dicts like [{"month": "2026-01", "total": 12000}, ...]
         """
+        labels = self._future_month_labels(monthly_totals)
+
         if not monthly_totals or len(monthly_totals) < 2:
             # Fallback default baseline
             base = monthly_totals[-1]["total"] if monthly_totals else 15000.0
-            months = ["Aug 2026", "Sep 2026", "Oct 2026"]
             return [
                 {
-                    "month": m,
+                    "month": label,
                     "predicted_amount": round(base * (1 + (i * 0.03)), 2),
                     "lower_bound": round(base * (1 + (i * 0.03)) * 0.90, 2),
                     "upper_bound": round(base * (1 + (i * 0.03)) * 1.12, 2),
                 }
-                for i, m in enumerate(months)
+                for i, label in enumerate(labels)
             ]
 
-        amounts = [m["total"] for m in monthly_totals]
+        amounts = [float(m["total"]) for m in monthly_totals]
 
-        # Simple weighted linear trend + seasonal buffer
+        # Simple weighted linear trend + volatility buffer
         n = len(amounts)
         x = np.arange(n)
         slope, intercept = np.polyfit(x, amounts, 1)
 
+        baseline_floor = float(np.mean(amounts)) * 0.5
+        std_err = float(np.std(amounts)) if n > 2 else float(np.mean(amounts)) * 0.1
+
         forecasts = []
-        future_months = ["Month +1", "Month +2", "Month +3"]
-        for i in range(1, 4):
+        for i, label in enumerate(labels, start=1):
             future_step = n - 1 + i
-            pred = max(intercept + slope * future_step, mean_val := float(np.mean(amounts)) * 0.5)
-            # Add small random variation to simulate confidence bands
-            std_err = float(np.std(amounts)) if len(amounts) > 2 else pred * 0.1
+            pred = max(intercept + slope * future_step, baseline_floor)
             forecasts.append({
-                "month": f"Month +{i}",
+                "month": label,
                 "predicted_amount": round(float(pred), 2),
                 "lower_bound": round(max(float(pred) - 1.2 * std_err, 0.0), 2),
                 "upper_bound": round(float(pred) + 1.2 * std_err, 2)

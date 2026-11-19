@@ -15,7 +15,7 @@ import {
 const COLORS = ['#6366f1', '#a855f7', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#8b5cf6'];
 
 export default function DashboardPage() {
-  const { user } = useContext(AuthContext);
+  const { user, navigateTo } = useContext(AuthContext);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -88,9 +88,14 @@ export default function DashboardPage() {
               </div>
             </div>
           </div>
-          <a href="/ai-hub" className="btn-secondary" style={{ fontSize: '13px', border: '1px solid rgba(239, 68, 68, 0.4)' }}>
+          <button
+            type="button"
+            onClick={() => navigateTo('ai-hub')}
+            className="btn-secondary"
+            style={{ fontSize: '13px', border: '1px solid rgba(239, 68, 68, 0.4)' }}
+          >
             Review Anomalies <ArrowUpRight size={16} />
-          </a>
+          </button>
         </div>
       )}
 
@@ -123,6 +128,7 @@ export default function DashboardPage() {
         <MetricCard
           title="Spending Anomalies"
           amount={summary?.anomaly_count}
+          prefix=""
           icon={AlertTriangle}
           color="#f59e0b"
           subtitle="Flagged spike expenses"

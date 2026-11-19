@@ -3,10 +3,18 @@ import API from '../services/api';
 import AddTransactionModal from '../components/AddTransactionModal';
 import { Plus, Search, Filter, Trash2, AlertCircle } from 'lucide-react';
 
+const EXPENSE_CATEGORIES = [
+  'Food & Dining', 'Transportation', 'Shopping', 'Entertainment', 'Housing',
+  'Utilities', 'Groceries', 'Healthcare', 'Personal Care', 'Education', 'Other'
+];
+
+const INCOME_CATEGORIES = ['Salary', 'Freelance', 'Investment', 'Other'];
+
 export default function TransactionsPage() {
   const [activeTab, setActiveTab] = useState('expenses'); // expenses or incomes
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [category, setCategory] = useState('All');
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -16,7 +24,7 @@ export default function TransactionsPage() {
     try {
       const endpoint = activeTab === 'expenses' ? '/expenses' : '/incomes';
       const params = {};
-      if (search) params.search = search;
+      if (debouncedSearch) params.search = debouncedSearch;
       if (category && category !== 'All') params.category = category;
 
       const res = await API.get(endpoint, { params });
@@ -28,9 +36,15 @@ export default function TransactionsPage() {
     }
   };
 
+  // Debounce search so typing does not fire an API request per keystroke.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   useEffect(() => {
     fetchTransactions();
-  }, [activeTab, search, category]);
+  }, [activeTab, debouncedSearch, category]);
 
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this record?")) return;
@@ -115,16 +129,9 @@ export default function TransactionsPage() {
                 onChange={(e) => setCategory(e.target.value)}
               >
                 <option value="All">All Categories</option>
-                <option value="Food & Dining">Food & Dining</option>
-                <option value="Transportation">Transportation</option>
-                <option value="Shopping">Shopping</option>
-                <option value="Entertainment">Entertainment</option>
-                <option value="Housing">Housing</option>
-                <option value="Utilities">Utilities</option>
-                <option value="Groceries">Groceries</option>
-                <option value="Healthcare">Healthcare</option>
-                <option value="Salary">Salary</option>
-                <option value="Freelance">Freelance</option>
+                {(activeTab === 'expenses' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES).map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
               </select>
             </div>
           </div>

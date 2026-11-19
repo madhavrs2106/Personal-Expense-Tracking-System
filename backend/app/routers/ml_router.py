@@ -50,8 +50,9 @@ def get_anomalies(
     ).order_by(Expense.date.desc()).all()
 
     past_expenses = db.query(Expense).filter(Expense.user_id == current_user.id).all()
-    past_dicts = [{"amount": e.amount} for e in past_expenses]
-    _, _, avg_daily = ml_engine.detect_anomaly(0.0, past_dicts)
+    avg_daily = ml_engine.average_daily_spending(
+        [{"amount": e.amount, "date": e.date} for e in past_expenses]
+    )
 
     return {
         "average_daily_spending": avg_daily,

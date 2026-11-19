@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function MetricCard({ title, amount, icon: Icon, color, subtitle, badge }) {
+export default function MetricCard({ title, amount, icon: Icon, color, subtitle, badge, prefix = '₹' }) {
   return (
     <div className="glass-card" style={{ position: 'relative', overflow: 'hidden' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
@@ -20,7 +20,7 @@ export default function MetricCard({ title, amount, icon: Icon, color, subtitle,
       </div>
 
       <div style={{ fontSize: '26px', fontWeight: '700', color: 'var(--text-main)', marginBottom: '6px' }}>
-        ₹{amount?.toLocaleString('en-IN') || '0'}
+        {prefix}{typeof amount === 'number' ? amount.toLocaleString('en-IN') : '0'}
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

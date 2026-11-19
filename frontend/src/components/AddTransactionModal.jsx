@@ -21,9 +21,6 @@ export default function AddTransactionModal({ isOpen, onClose, onRefresh }) {
           const res = await API.post('/ml/predict-category', { title });
           setPredictedCat(res.data.predicted_category);
           setConfidence(res.data.confidence);
-          if (category === 'Auto') {
-            // Keep category as Auto
-          }
         } catch (e) {
           console.error("Prediction failed", e);
         }
@@ -93,7 +90,12 @@ export default function AddTransactionModal({ isOpen, onClose, onRefresh }) {
         <div style={{ display: 'flex', gap: '8px', background: 'rgba(0,0,0,0.2)', padding: '4px', borderRadius: '10px', marginBottom: '16px' }}>
           <button
             type="button"
-            onClick={() => setType('expense')}
+            onClick={() => {
+              if (type !== 'expense') {
+                setType('expense');
+                setCategory('Auto');
+              }
+            }}
             style={{
               flex: 1,
               padding: '8px',
@@ -109,7 +111,12 @@ export default function AddTransactionModal({ isOpen, onClose, onRefresh }) {
           </button>
           <button
             type="button"
-            onClick={() => setType('income')}
+            onClick={() => {
+              if (type !== 'income') {
+                setType('income');
+                setCategory('Auto');
+              }
+            }}
             style={{
               flex: 1,
               padding: '8px',
@@ -167,6 +174,7 @@ export default function AddTransactionModal({ isOpen, onClose, onRefresh }) {
             <input
               type="number"
               step="0.01"
+              min="0.01"
               className="form-input"
               placeholder="0.00"
               value={amount}
@@ -184,17 +192,29 @@ export default function AddTransactionModal({ isOpen, onClose, onRefresh }) {
               value={category}
               onChange={(e) => setCategory(e.target.value)}
             >
-              <option value="Auto">✨ Auto ML Prediction</option>
-              <option value="Food & Dining">Food & Dining</option>
-              <option value="Transportation">Transportation</option>
-              <option value="Shopping">Shopping</option>
-              <option value="Entertainment">Entertainment</option>
-              <option value="Housing">Housing</option>
-              <option value="Utilities">Utilities</option>
-              <option value="Groceries">Groceries</option>
-              <option value="Healthcare">Healthcare</option>
-              <option value="Salary">Salary</option>
-              <option value="Freelance">Freelance</option>
+              <option value="Auto">
+                {type === 'expense' ? '✨ Auto ML Prediction' : 'Default (Salary)'}
+              </option>
+              {type === 'expense' ? (
+                <>
+                  <option value="Food & Dining">Food & Dining</option>
+                  <option value="Transportation">Transportation</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Housing">Housing</option>
+                  <option value="Utilities">Utilities</option>
+                  <option value="Groceries">Groceries</option>
+                  <option value="Healthcare">Healthcare</option>
+                  <option value="Personal Care">Personal Care</option>
+                  <option value="Education">Education</option>
+                </>
+              ) : (
+                <>
+                  <option value="Salary">Salary</option>
+                  <option value="Freelance">Freelance</option>
+                  <option value="Investment">Investment</option>
+                </>
+              )}
               <option value="Other">Other</option>
             </select>
           </div>
