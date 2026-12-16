@@ -29,6 +29,20 @@ def get_dashboard_summary(
     # Total Expense
     total_expense = db.query(func.sum(Expense.amount)).filter(Expense.user_id == current_user.id).scalar() or 0.0
 
+    # Current calendar month totals
+    now = datetime.utcnow()
+    current_month_start, current_month_end = _month_bounds(now)
+    current_month_income = db.query(func.sum(Income.amount)).filter(
+        Income.user_id == current_user.id,
+        Income.date >= current_month_start,
+        Income.date < current_month_end
+    ).scalar() or 0.0
+    current_month_expense = db.query(func.sum(Expense.amount)).filter(
+        Expense.user_id == current_user.id,
+        Expense.date >= current_month_start,
+        Expense.date < current_month_end
+    ).scalar() or 0.0
+
     # Keep the real difference so overspending shows as negative savings.
     net_savings = total_income - total_expense
     savings_rate = round((net_savings / total_income * 100), 1) if total_income > 0 else 0.0
@@ -73,7 +87,6 @@ def get_dashboard_summary(
         Budget.user_id == current_user.id
     ).order_by(Budget.id).all()
 
-    now = datetime.utcnow()
     budget_month = now
     month_start, month_end = _month_bounds(now)
 
@@ -125,5 +138,8 @@ def get_dashboard_summary(
         "budget_status": budget_status,
         "budget_month": budget_month.strftime("%b %Y"),
         "budget_is_current_month": (budget_month.year, budget_month.month) == (now.year, now.month),
+        "current_month_income": round(float(current_month_income), 2),
+        "current_month_expense": round(float(current_month_expense), 2),
+        "current_month_label": now.strftime("%B %Y"),
         "anomaly_count": anomaly_count
     }

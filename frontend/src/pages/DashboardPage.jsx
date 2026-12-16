@@ -5,7 +5,7 @@ import AddTransactionModal from '../components/AddTransactionModal';
 import { AuthContext } from '../context/AuthContext';
 import {
   TrendingUp, TrendingDown, PiggyBank, AlertTriangle, Plus, Sparkles,
-  PieChart as PieIcon, BarChart3, ArrowUpRight
+  PieChart as PieIcon, BarChart3, ArrowUpRight, Wallet, CalendarDays
 } from 'lucide-react';
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid,
@@ -100,7 +100,31 @@ export default function DashboardPage() {
       )}
 
       {/* Metrics Row */}
-      <div className="grid-4" style={{ marginBottom: '24px' }}>
+      <div className="grid-3" style={{ marginBottom: '24px' }}>
+        <MetricCard
+          title="Income of Current Month"
+          amount={summary?.current_month_income}
+          icon={Wallet}
+          color="#10b981"
+          subtitle={summary?.current_month_label || 'This month'}
+          badge={{ text: 'This Month', type: 'success' }}
+        />
+        <MetricCard
+          title="Expenses of Current Month"
+          amount={summary?.current_month_expense}
+          icon={CalendarDays}
+          color="#ef4444"
+          subtitle={summary?.current_month_label || 'This month'}
+          badge={{ text: 'This Month', type: 'danger' }}
+        />
+        <MetricCard
+          title="Net Savings"
+          amount={summary?.net_savings}
+          icon={PiggyBank}
+          color="#6366f1"
+          subtitle={`${summary?.savings_rate}% savings rate`}
+          badge={{ text: `${summary?.savings_rate}% Saved`, type: 'info' }}
+        />
         <MetricCard
           title="Total Income"
           amount={summary?.total_income}
@@ -116,14 +140,6 @@ export default function DashboardPage() {
           color="#ef4444"
           subtitle="Lifetime expenses"
           badge={{ text: 'Expenses', type: 'danger' }}
-        />
-        <MetricCard
-          title="Net Savings"
-          amount={summary?.net_savings}
-          icon={PiggyBank}
-          color="#6366f1"
-          subtitle={`${summary?.savings_rate}% savings rate`}
-          badge={{ text: `${summary?.savings_rate}% Saved`, type: 'info' }}
         />
         <MetricCard
           title="Spending Anomalies"
