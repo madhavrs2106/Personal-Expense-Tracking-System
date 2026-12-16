@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 from pydantic import ValidationError
@@ -75,5 +75,34 @@ def test_ensure_default_budgets_creates_them_once(db_session):
 
     ensure_default_budgets(db_session, 42)
     assert db_session.query(Budget).filter(Budget.user_id == 42).count() == len(DEFAULT_BUDGET_LIMITS)
+
+
+def test_dashboard_current_month_totals_ignore_other_months(db_session):
+    from app.database.models import Expense, Income, User
+    from app.routers.dashboard import get_dashboard_summary
+
+    user = User(full_name="Test User", email="test@pets.com", hashed_password="hashed")
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    this_month = datetime.utcnow().replace(day=1, hour=12, minute=0, second=0, microsecond=0)
+    previous_month = this_month - timedelta(days=40)
+
+    db_session.add_all([
+        Income(user_id=user.id, title="Salary", amount=50000.0, category="Salary", date=this_month),
+        Income(user_id=user.id, title="Old Salary", amount=40000.0, category="Salary", date=previous_month),
+        Expense(user_id=user.id, title="Coffee", amount=350.0, category="Food & Dining", date=this_month),
+        Expense(user_id=user.id, title="Old Rent", amount=12000.0, category="Housing", date=previous_month),
+    ])
+    db_session.commit()
+
+    summary = get_dashboard_summary(current_user=user, db=db_session)
+
+    assert summary["current_month_income"] == 50000.0
+    assert summary["current_month_expense"] == 350.0
+    assert summary["total_income"] == 90000.0
+    assert summary["total_expense"] == 12350.0
+    assert summary["current_month_label"] == datetime.utcnow().strftime("%B %Y")
 
 

@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="crow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+      <path d="M 12 6 L 2 1 M 12 6 L 2 6 M 12 6 L 2 11" fill="none" stroke="#334155" stroke-width="1.5"/>
+    </marker>
+  </defs>
+  <rect width="1400" height="900" fill="#ffffff"/>
+  <text x="40" y="46" font-size="26" font-weight="700" fill="#0f172a">PETS — Database Schema (SQLAlchemy models, as implemented)</text>
+  <text x="40" y="72" font-size="13" fill="#475569">tables in Supabase PostgreSQL (local fallback: SQLite). PK = primary key, FK = foreign key, UNIQUE = unique constraint.</text>
+
+  <!-- users -->
+  <rect x="60" y="120" width="330" height="250" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <rect x="60" y="120" width="330" height="38" rx="10" fill="#2563eb"/>
+  <text x="80" y="145" font-size="15" font-weight="700" fill="#ffffff">users</text>
+  <g font-size="13" fill="#0f172a">
+    <text x="80" y="184" font-weight="700">id</text><text x="200" y="184" fill="#475569">Integer</text><text x="310" y="184" font-size="11" fill="#b45309">PK</text>
+    <text x="80" y="208">full_name</text><text x="200" y="208" fill="#475569">String NOT NULL</text>
+    <text x="80" y="232">email</text><text x="200" y="232" fill="#475569">String</text><text x="276" y="232" font-size="11" fill="#b45309">UNIQUE</text>
+    <text x="80" y="256">hashed_password</text><text x="200" y="256" fill="#475569">String NOT NULL</text>
+    <text x="80" y="280">created_at</text><text x="200" y="280" fill="#475569">DateTime</text>
+  </g>
+  <text x="80" y="322" font-size="11.5" fill="#64748b">Relationships: incomes, expenses, budgets</text>
+  <text x="80" y="342" font-size="11.5" fill="#64748b">(cascade delete-orphan)</text>
+
+  <!-- incomes -->
+  <rect x="560" y="120" width="330" height="230" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <rect x="560" y="120" width="330" height="38" rx="10" fill="#16a34a"/>
+  <text x="580" y="145" font-size="15" font-weight="700" fill="#ffffff">incomes</text>
+  <g font-size="13" fill="#0f172a">
+    <text x="580" y="184" font-weight="700">id</text><text x="700" y="184" fill="#475569">Integer</text><text x="810" y="184" font-size="11" fill="#b45309">PK</text>
+    <text x="580" y="208">user_id</text><text x="700" y="208" fill="#475569">Integer NOT NULL</text><text x="806" y="208" font-size="11" fill="#b45309">FK → users.id</text>
+    <text x="580" y="232">title</text><text x="700" y="232" fill="#475569">String NOT NULL</text>
+    <text x="580" y="256">amount</text><text x="700" y="256" fill="#475569">Float NOT NULL (&gt;0)</text>
+    <text x="580" y="280">category</text><text x="700" y="280" fill="#475569">String default "Salary"</text>
+    <text x="580" y="304">date</text><text x="700" y="304" fill="#475569">DateTime default UTC now</text>
+    <text x="580" y="328">notes</text><text x="700" y="328" fill="#475569">String nullable</text>
+  </g>
+
+  <!-- expenses -->
+  <rect x="560" y="420" width="330" height="300" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <rect x="560" y="420" width="330" height="38" rx="10" fill="#dc2626"/>
+  <text x="580" y="445" font-size="15" font-weight="700" fill="#ffffff">expenses</text>
+  <g font-size="13" fill="#0f172a">
+    <text x="580" y="484" font-weight="700">id</text><text x="700" y="484" fill="#475569">Integer</text><text x="810" y="484" font-size="11" fill="#b45309">PK</text>
+    <text x="580" y="508">user_id</text><text x="700" y="508" fill="#475569">Integer NOT NULL</text><text x="806" y="508" font-size="11" fill="#b45309">FK → users.id</text>
+    <text x="580" y="532">title</text><text x="700" y="532" fill="#475569">String NOT NULL</text>
+    <text x="580" y="556">amount</text><text x="700" y="556" fill="#475569">Float NOT NULL (&gt;0)</text>
+    <text x="580" y="580">category</text><text x="700" y="580" fill="#475569">String NOT NULL (auto / manual)</text>
+    <text x="580" y="604">date</text><text x="700" y="604" fill="#475569">DateTime default UTC now</text>
+    <text x="580" y="628">notes</text><text x="700" y="628" fill="#475569">String nullable</text>
+    <text x="580" y="652">is_anomaly</text><text x="700" y="652" fill="#475569">Boolean default false</text>
+    <text x="580" y="676">anomaly_score</text><text x="700" y="676" fill="#475569">Float default 0.0</text>
+  </g>
+  <text x="580" y="704" font-size="11.5" fill="#64748b">Computed at insert time by MLEngine.detect_anomaly()</text>
+
+  <!-- budgets -->
+  <rect x="1020" y="120" width="320" height="190" rx="10" fill="#faf5ff" stroke="#7c3aed" stroke-width="2"/>
+  <rect x="1020" y="120" width="320" height="38" rx="10" fill="#7c3aed"/>
+  <text x="1040" y="145" font-size="15" font-weight="700" fill="#ffffff">budgets</text>
+  <g font-size="13" fill="#0f172a">
+    <text x="1040" y="184" font-weight="700">id</text><text x="1160" y="184" fill="#475569">Integer</text><text x="1270" y="184" font-size="11" fill="#b45309">PK</text>
+    <text x="1040" y="208">user_id</text><text x="1160" y="208" fill="#475569">Integer NOT NULL</text><text x="1266" y="208" font-size="11" fill="#b45309">FK → users.id</text>
+    <text x="1040" y="232">category</text><text x="1160" y="232" fill="#475569">String NOT NULL</text>
+    <text x="1040" y="256">monthly_limit</text><text x="1160" y="256" fill="#475569">Float NOT NULL</text>
+  </g>
+  <text x="1040" y="286" font-size="11.5" fill="#64748b">Default limits created per user on register</text>
+  <text x="1040" y="304" font-size="11.5" fill="#64748b">(11 expense categories, core/budgets.py)</text>
+
+  <!-- categories -->
+  <rect x="1020" y="420" width="320" height="160" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="1020" y="420" width="320" height="38" rx="10" fill="#64748b"/>
+  <text x="1040" y="445" font-size="15" font-weight="700" fill="#ffffff">categories</text>
+  <g font-size="13" fill="#0f172a">
+    <text x="1040" y="484" font-weight="700">id</text><text x="1160" y="484" fill="#475569">Integer</text><text x="1270" y="484" font-size="11" fill="#b45309">PK</text>
+    <text x="1040" y="508">name</text><text x="1160" y="508" fill="#475569">String UNIQUE</text>
+    <text x="1040" y="532">type</text><text x="1160" y="532" fill="#475569">String ("expense"/"income")</text>
+    <text x="1040" y="556">icon</text><text x="1160" y="556" fill="#475569">String default "tag"</text>
+  </g>
+  <text x="1040" y="606" font-size="11.5" fill="#64748b">Defined in models.py; currently no FK references</text>
+  <text x="1040" y="624" font-size="11.5" fill="#64748b">to it (categories stored as strings).</text>
+
+  <!-- relationships: users 1:N incomes/expenses/budgets -->
+  <path d="M 390 220 C 470 220, 490 200, 560 200" fill="none" stroke="#334155" stroke-width="2" marker-start="url(#crow)" marker-end="url(#crow)"/>
+  <text x="440" y="196" font-size="12" fill="#334155">1 : N</text>
+
+  <path d="M 390 300 C 460 340, 480 520, 560 540" fill="none" stroke="#334155" stroke-width="2" marker-start="url(#crow)" marker-end="url(#crow)"/>
+  <text x="430" y="430" font-size="12" fill="#334155">1 : N</text>
+
+  <path d="M 390 190 C 700 90, 1000 90, 1130 120" fill="none" stroke="#334155" stroke-width="2" marker-start="url(#crow)" marker-end="url(#crow)"/>
+  <text x="740" y="112" font-size="12" fill="#334155">1 : N</text>
+
+  <!-- legend -->
+  <text x="60" y="790" font-size="12" fill="#475569">Notes:</text>
+  <text x="60" y="812" font-size="12" fill="#475569">• Dates are stored as UTC timestamps. Monthly grouping uses "%b %Y" / "%Y-%m" formatting in the API layer.</text>
+  <text x="60" y="834" font-size="12" fill="#475569">• Tables are created automatically at backend startup via Base.metadata.create_all(engine).</text>
+  <text x="60" y="856" font-size="12" fill="#475569">• Budget progress is computed on read; there is no persisted per-month budget snapshot.</text>
+</svg>
