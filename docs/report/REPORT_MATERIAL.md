@@ -5,7 +5,7 @@ Source of truth for the project document. Every feature described here exists in
 - **Repository:** https://github.com/madhavrs2106/Personal-Expense-Tracking-System
 - **Live deployment:** https://personal-expense-tracking-system-chi.vercel.app
 - **Demo login:** `demo@pets.com` / `password123`
-- **Latest verified commit:** `dd291ef` (dashboard current-month cards) plus report/test additions in `docs/` and `backend/tests/`
+- **Latest commit:** `9295f82` (report material, diagrams, screenshots and current-month dashboard regression test; dashboard cards added in `dd291ef`)
 
 ---
 
