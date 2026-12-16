@@ -1,8 +1,23 @@
 import React from 'react';
 
-export default function MetricCard({ title, amount, icon: Icon, color, subtitle, badge, prefix = '₹' }) {
+export default function MetricCard({ title, amount, icon: Icon, color, subtitle, badge, prefix = '₹', onClick }) {
+  const interactive = typeof onClick === 'function';
+
   return (
-    <div className="glass-card" style={{ position: 'relative', overflow: 'hidden' }}>
+    <div
+      className={`glass-card${interactive ? ' metric-card-interactive' : ''}`}
+      style={{ position: 'relative', overflow: 'hidden' }}
+      onClick={onClick}
+      role={interactive ? 'button' : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      aria-label={interactive ? `${title} — click to open` : undefined}
+      onKeyDown={interactive ? (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick();
+        }
+      } : undefined}
+    >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
         <span style={{ fontSize: '13px', fontWeight: '500', color: 'var(--text-muted)' }}>{title}</span>
         {Icon && (
