@@ -157,9 +157,9 @@ h1, h2, h3, h4, .brand-font {
 
 /* Layout Grid */
 .container {
-  max-width: 1680px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 20px 12px;
+  padding: 22px 16px;
 }
 
 .grid-4 {
