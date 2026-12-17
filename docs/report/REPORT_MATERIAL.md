@@ -5,7 +5,7 @@ Source of truth for the project document. Every feature described here exists in
 - **Repository:** https://github.com/madhavrs2106/Personal-Expense-Tracking-System
 - **Live deployment:** https://personal-expense-tracking-system-chi.vercel.app
 - **Demo login:** `demo@pets.com` / `password123`
-- **Latest commit:** `906fc4f` (dashboard lifetime + monthly-average card rows; manual budget limit editing via dashboard and `/api/budgets` in `cc22d9e`; interactive dashboard in `4c5a2ca`)
+- **Latest commit:** `12fde08` (anomaly detection baseline excludes flagged anomalies; dashboard lifetime + monthly-average card rows in `906fc4f`; manual budget limit editing in `cc22d9e`; interactive dashboard in `4c5a2ca`)
 
 ---
 
