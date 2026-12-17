@@ -116,6 +116,7 @@ def get_dashboard_summary(
     for b in budgets:
         category_spent = spent.get(b.category, 0.0)
         budget_status.append({
+            "id": b.id,
             "category": b.category,
             "monthly_limit": b.monthly_limit,
             "spent": category_spent,

@@ -72,6 +72,9 @@ class BudgetOut(BudgetCreate):
     id: int
     user_id: int
 
+class BudgetUpdate(BaseModel):
+    monthly_limit: float = Field(gt=0)
+
 # ML Prediction & Analytics Schemas
 class PredictCategoryRequest(BaseModel):
     title: str

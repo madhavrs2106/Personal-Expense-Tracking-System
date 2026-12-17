@@ -166,7 +166,10 @@ Base URL (production): `https://personal-expense-tracking-system-chi.vercel.app`
 | GET | `/api/incomes` | Yes | Optional query params `search`, `category` | Array of `IncomeOut` |
 | POST | `/api/incomes` | Yes | `{title, amount, category?, date?, notes?}` | `IncomeOut` |
 | DELETE | `/api/incomes/{income_id}` | Yes | Delete own income | `{"message":"Income deleted successfully"}` |
-| GET | `/api/dashboard/summary` | Yes | Aggregated dashboard data | `total_income`, `total_expense`, `net_savings`, `savings_rate`, `monthly_trends`, `category_distribution`, `budget_status`, `budget_month`, `budget_is_current_month`, `current_month_income`, `current_month_expense`, `current_month_label`, `anomaly_count` |
+| GET | `/api/dashboard/summary` | Yes | Aggregated dashboard data | `total_income`, `total_expense`, `net_savings`, `savings_rate`, `monthly_trends`, `category_distribution`, `budget_status` (items include `id`, `category`, `monthly_limit`, `spent`, `percentage`), `budget_month`, `budget_is_current_month`, `current_month_income`, `current_month_expense`, `current_month_label`, `anomaly_count` |
+| GET | `/api/budgets` | Yes | List current user's category budgets (auto-creates defaults if missing) | Array of `BudgetOut` (`id`, `user_id`, `category`, `monthly_limit`) |
+| POST | `/api/budgets` | Yes | `{category, monthly_limit}` — create or update a category budget | `BudgetOut` |
+| PUT | `/api/budgets/{budget_id}` | Yes | `{monthly_limit}` (validated `> 0`); updates only a budget owned by the current user | `BudgetOut` or `404` if not found/not owned |
 | POST | `/api/ml/predict-category` | No* | `{title}` | `{title, predicted_category, confidence, top_categories}` (top 3 with probabilities) |
 | GET | `/api/ml/forecast` | Yes | User's monthly expense history + 3-month forecast | `{historical:[{month,total}], forecast:[{month,predicted_amount,lower_bound,upper_bound}]}` |
 | GET | `/api/ml/anomalies` | Yes | Flagged expenses for current user | `{average_daily_spending, anomalies_count, items:[{expense_id,title,amount,category,date,anomaly_score,severity}]}` |
@@ -264,7 +267,7 @@ Command (from `backend/`):
 .\venv\Scripts\python.exe -m pytest tests -q
 ```
 
-Latest result: **13 passed** (after adding the current-month dashboard test; warnings only: NumPy/joblib deprecation notices, `datetime.utcnow()` deprecation, and SQLAlchemy `declarative_base` notice).
+Latest result: **17 passed** (warnings only: NumPy/joblib deprecation notices, `datetime.utcnow()` deprecation, and SQLAlchemy `declarative_base` notice).
 
 | # | Test case | Purpose | Result |
 |---|---|---|---|
@@ -276,6 +279,8 @@ Latest result: **13 passed** (after adding the current-month dashboard test; war
 | 6–11 | `test_amounts_must_be_positive` (parametrized) | Both `ExpenseCreate` and `IncomeCreate` reject amounts 0, −1, −500 with validation error (2 models × 3 amounts = 6 tests) | 6 Pass |
 | 12 | `test_ensure_default_budgets_creates_them_once` | Default budgets created exactly once per user (11 categories) and are idempotent | Pass |
 | 13 | `test_dashboard_current_month_totals_ignore_other_months` | Dashboard current-month income/expense include only current calendar month rows while lifetime totals include all months | Pass |
+| 14–16 | `test_budget_limit_must_be_positive` (parametrized) | `BudgetUpdate` rejects monthly limits 0, −1, −500 with validation error (3 cases) | 3 Pass |
+| 17 | `test_update_budget_only_allows_owner` | Owner can update their budget limit; updating another user's budget returns 404 | Pass |
 
 ### 10.2 Build and deployment verification
 
@@ -405,8 +410,9 @@ print('holdout accuracy', round(accuracy_score(y_te, pred), 3), 'macro F1', roun
 - Email/password registration and login with JWT protection
 - Expense + income CRUD (income: create/list/delete; expense: create/list/update API/delete)
 - Dashboard: current-month income, current-month expenses, net savings, lifetime income/expenses, anomaly count, alerts
-- Recharts trend bar chart and category distribution pie chart
-- Monthly budgets for 11 categories with progress bars (auto-created defaults; read-only limits)
+- Interactive dashboard controls: refresh with last-updated time, clickable metric cards, trend period filter (`3M/6M/12M/All`), income/expense series toggles, month selection with income/expense/net breakdown, interactive donut chart with clickable slices/legend, budget status filters (All/On track/Near limit/Over limit), expandable anomaly details
+- Recharts trend area chart and category distribution donut chart
+- Monthly budgets for 11 categories with progress bars (auto-created defaults) and **manual editing of each category's monthly limit** from the dashboard (inline edit → `PUT /api/budgets/{id}`); `GET`/`POST` budget endpoints also available
 - AI category suggestion (TF-IDF + Logistic Regression) in the UI and API
 - Three-month expense forecast (linear trend + bands)
 - Anomaly detection (z-score/ratio heuristic) stored per expense
@@ -414,8 +420,7 @@ print('holdout accuracy', round(accuracy_score(y_te, pred), 3), 'macro F1', roun
 
 ### Future scope / NOT implemented (do not present as completed)
 - **Reports page/export** — no dedicated Reports section or PDF/CSV export exists in the UI. If the report specification asks for a Reports module, label it as proposed/future scope.
-- **Editable budgets** — default limits are seeded; there is no frontend UI or API endpoint to edit `monthly_limit` values.
-- **ML-driven budget recommendations** — mentioned in README as "Coming Soon"; not implemented.
+- **ML-driven budget recommendations** — mentioned in README as "Coming Soon"; not implemented (budget limits are currently set manually).
 - **Larger ML dataset / higher classifier accuracy** — current embedded dataset is 52 samples and cross-validated accuracy is ~33%; expanding the dataset and improving the model is future work.
 - **Persistent ML evaluation script / experiment tracking** — evaluation was run manually; adding an `evaluate.py` script and metrics logging is future work.
 - **Password reset / email verification**, **refresh tokens**, **rate limiting**, **auth on `/api/ml/predict-category`**

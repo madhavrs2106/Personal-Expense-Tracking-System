@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.ml.ml_engine import MLEngine, ml_engine
-from app.schemas.schemas import ExpenseCreate, IncomeCreate
+from app.schemas.schemas import BudgetUpdate, ExpenseCreate, IncomeCreate
 
 
 def test_forecast_labels_continue_after_last_history_month():
@@ -48,6 +48,12 @@ def test_average_daily_spending_groups_by_day():
 def test_amounts_must_be_positive(model, amount):
     with pytest.raises(ValidationError):
         model(title="Test", amount=amount)
+
+
+@pytest.mark.parametrize("limit", [0, -1, -500.0])
+def test_budget_limit_must_be_positive(limit):
+    with pytest.raises(ValidationError):
+        BudgetUpdate(monthly_limit=limit)
 
 
 @pytest.fixture
@@ -104,5 +110,43 @@ def test_dashboard_current_month_totals_ignore_other_months(db_session):
     assert summary["total_income"] == 90000.0
     assert summary["total_expense"] == 12350.0
     assert summary["current_month_label"] == datetime.utcnow().strftime("%B %Y")
+
+
+def test_update_budget_only_allows_owner(db_session):
+    from fastapi import HTTPException
+
+    from app.database.models import Budget, User
+    from app.routers.budgets import update_budget
+
+    owner = User(full_name="Owner", email="owner@pets.com", hashed_password="hashed")
+    other = User(full_name="Other", email="other@pets.com", hashed_password="hashed")
+    db_session.add_all([owner, other])
+    db_session.commit()
+    db_session.refresh(owner)
+    db_session.refresh(other)
+
+    own_budget = Budget(user_id=owner.id, category="Food & Dining", monthly_limit=15000.0)
+    other_budget = Budget(user_id=other.id, category="Food & Dining", monthly_limit=15000.0)
+    db_session.add_all([own_budget, other_budget])
+    db_session.commit()
+    db_session.refresh(own_budget)
+    db_session.refresh(other_budget)
+
+    updated = update_budget(
+        own_budget.id,
+        BudgetUpdate(monthly_limit=22000.0),
+        current_user=owner,
+        db=db_session,
+    )
+    assert updated.monthly_limit == 22000.0
+
+    with pytest.raises(HTTPException) as exc:
+        update_budget(
+            other_budget.id,
+            BudgetUpdate(monthly_limit=1000.0),
+            current_user=owner,
+            db=db_session,
+        )
+    assert exc.value.status_code == 404
 
 

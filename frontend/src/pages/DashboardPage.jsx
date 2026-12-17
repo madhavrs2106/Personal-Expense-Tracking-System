@@ -6,7 +6,7 @@ import { AuthContext } from '../context/AuthContext';
 import {
   TrendingUp, TrendingDown, PiggyBank, AlertTriangle, Plus, Sparkles,
   PieChart as PieIcon, BarChart3, ArrowUpRight, Wallet, CalendarDays,
-  RefreshCw, ChevronDown, ChevronUp
+  RefreshCw, ChevronDown, ChevronUp, Pencil, Check, X
 } from 'lucide-react';
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid,
@@ -26,6 +26,11 @@ const BUDGET_FILTERS = [
   { key: 'near', label: 'Near limit' },
   { key: 'over', label: 'Over limit' }
 ];
+
+const roundPercentage = (spent, limit) => {
+  if (!limit || limit <= 0) return 0;
+  return Math.round(Math.min((Number(spent) / Number(limit)) * 100, 100) * 10) / 10;
+};
 
 const renderActiveSlice = (props) => {
   const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props;
@@ -57,6 +62,9 @@ export default function DashboardPage() {
   const [hoveredSlice, setHoveredSlice] = useState(null);
   const [pinnedSlice, setPinnedSlice] = useState(null);
   const [budgetFilter, setBudgetFilter] = useState('all');
+  const [editingBudget, setEditingBudget] = useState(null);
+  const [savingBudget, setSavingBudget] = useState(false);
+  const [budgetError, setBudgetError] = useState('');
 
   const fetchDashboard = async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -127,6 +135,52 @@ export default function DashboardPage() {
     setTimeout(() => {
       document.getElementById('anomaly-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 0);
+  };
+
+  const startEditBudget = (budget) => {
+    setBudgetError('');
+    setEditingBudget({ id: budget.id, value: String(budget.monthly_limit) });
+  };
+
+  const cancelEditBudget = () => {
+    setEditingBudget(null);
+    setBudgetError('');
+  };
+
+  const saveBudget = async (budget) => {
+    if (!editingBudget) return;
+    const limit = Number(editingBudget.value);
+    if (!Number.isFinite(limit) || limit <= 0) {
+      setBudgetError('Enter a valid monthly limit greater than 0.');
+      return;
+    }
+
+    setSavingBudget(true);
+    setBudgetError('');
+    try {
+      const res = await API.put(`/budgets/${budget.id}`, { monthly_limit: limit });
+      const savedLimit = Number(res.data.monthly_limit);
+      setSummary((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          budget_status: (prev.budget_status || []).map((item) => {
+            if (item.id !== budget.id) return item;
+            return {
+              ...item,
+              monthly_limit: savedLimit,
+              percentage: savedLimit > 0 ? roundPercentage(item.spent, savedLimit) : 0
+            };
+          })
+        };
+      });
+      setEditingBudget(null);
+    } catch (err) {
+      console.error('Failed to update budget limit', err);
+      setBudgetError('Could not update the budget limit. Please try again.');
+    } finally {
+      setSavingBudget(false);
+    }
   };
 
   return (
@@ -569,17 +623,22 @@ export default function DashboardPage() {
 
       {/* Budget Progress Bars */}
       <div className="glass-card" style={{ marginBottom: '24px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', flexWrap: 'wrap' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: '700' }}>
-              Monthly Category Budget Progress
-            </h3>
-            {summary?.budget_month && (
-              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                {summary.budget_month}
-                {summary.budget_is_current_month === false ? ' · latest activity' : ''}
-              </span>
-            )}
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', flexWrap: 'wrap' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: '700' }}>
+                Monthly Category Budget Progress
+              </h3>
+              {summary?.budget_month && (
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                  {summary.budget_month}
+                  {summary.budget_is_current_month === false ? ' · latest activity' : ''}
+                </span>
+              )}
+            </div>
+            <p style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '4px' }}>
+              Click the edit icon on any category to set your own monthly limit.
+            </p>
           </div>
           {budgetStatus.length > 0 && (
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -597,6 +656,20 @@ export default function DashboardPage() {
           )}
         </div>
 
+        {budgetError && (
+          <div style={{
+            fontSize: '12.5px',
+            color: 'var(--accent-danger)',
+            background: 'rgba(239, 68, 68, 0.1)',
+            border: '1px solid rgba(239, 68, 68, 0.35)',
+            borderRadius: 'var(--radius-md)',
+            padding: '8px 12px',
+            marginBottom: '12px'
+          }}>
+            {budgetError}
+          </div>
+        )}
+
         {budgetStatus.length === 0 ? (
           <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
             No budgets configured yet. Add a category budget to track your monthly spending.
@@ -607,25 +680,83 @@ export default function DashboardPage() {
           </p>
         ) : (
           <div className="grid-2">
-            {visibleBudgets.map((b, idx) => (
-              <div key={idx} className="budget-row">
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '6px' }}>
-                  <span style={{ fontWeight: '600' }}>{b.category}</span>
-                  <span style={{ color: b.percentage >= 100 ? 'var(--accent-danger)' : 'var(--text-muted)' }}>
-                    ₹{Number(b.spent).toLocaleString('en-IN')} / ₹{Number(b.monthly_limit).toLocaleString('en-IN')} ({b.percentage}%)
-                  </span>
+            {visibleBudgets.map((b, idx) => {
+              const isEditing = editingBudget?.id === b.id;
+              return (
+                <div key={b.id ?? idx} className="budget-row">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '13px', marginBottom: '6px' }}>
+                    <span style={{ fontWeight: '600' }}>{b.category}</span>
+                    {isEditing ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>₹</span>
+                        <input
+                          type="number"
+                          min="1"
+                          step="100"
+                          className="form-input"
+                          value={editingBudget.value}
+                          onChange={(e) => setEditingBudget((prev) => ({ ...prev, value: e.target.value }))}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') saveBudget(b);
+                            if (e.key === 'Escape') cancelEditBudget();
+                          }}
+                          style={{ width: '110px', padding: '4px 8px', fontSize: '13px' }}
+                          autoFocus
+                          aria-label={`Monthly limit for ${b.category}`}
+                        />
+                        <button
+                          type="button"
+                          className="btn-primary"
+                          style={{ padding: '5px 8px' }}
+                          onClick={() => saveBudget(b)}
+                          disabled={savingBudget}
+                          title="Save limit"
+                          aria-label={`Save ${b.category} limit`}
+                        >
+                          <Check size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          style={{ padding: '5px 8px' }}
+                          onClick={cancelEditBudget}
+                          disabled={savingBudget}
+                          title="Cancel"
+                          aria-label="Cancel editing limit"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span style={{ color: b.percentage >= 100 ? 'var(--accent-danger)' : 'var(--text-muted)' }}>
+                          ₹{Number(b.spent).toLocaleString('en-IN')} / ₹{Number(b.monthly_limit).toLocaleString('en-IN')} ({b.percentage}%)
+                        </span>
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          style={{ padding: '4px 7px' }}
+                          onClick={() => startEditBudget(b)}
+                          title={`Edit ${b.category} limit`}
+                          aria-label={`Edit ${b.category} limit`}
+                        >
+                          <Pencil size={13} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ width: '100%', height: '8px', background: 'rgba(0,0,0,0.2)', borderRadius: '4px', overflow: 'hidden' }}>
+                    <div style={{
+                      width: `${b.percentage}%`,
+                      height: '100%',
+                      background: b.percentage > 90 ? 'var(--accent-danger)' : 'var(--accent-gradient)',
+                      borderRadius: '4px',
+                      transition: 'width 0.3s ease'
+                    }} />
+                  </div>
                 </div>
-                <div style={{ width: '100%', height: '8px', background: 'rgba(0,0,0,0.2)', borderRadius: '4px', overflow: 'hidden' }}>
-                  <div style={{
-                    width: `${b.percentage}%`,
-                    height: '100%',
-                    background: b.percentage > 90 ? 'var(--accent-danger)' : 'var(--accent-gradient)',
-                    borderRadius: '4px',
-                    transition: 'width 0.3s ease'
-                  }} />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from app.database.db import engine, Base
-from app.routers import auth, incomes, expenses, ml_router, dashboard
+from app.routers import auth, incomes, expenses, ml_router, dashboard, budgets
 
 # Create Database Tables automatically
 Base.metadata.create_all(bind=engine)
@@ -31,6 +31,7 @@ app.include_router(incomes.router)
 app.include_router(expenses.router)
 app.include_router(ml_router.router)
 app.include_router(dashboard.router)
+app.include_router(budgets.router)
 
 @app.get("/")
 def read_root():
