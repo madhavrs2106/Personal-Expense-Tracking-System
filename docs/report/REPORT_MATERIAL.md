@@ -5,7 +5,7 @@ Source of truth for the project document. Every feature described here exists in
 - **Repository:** https://github.com/madhavrs2106/Personal-Expense-Tracking-System
 - **Live deployment:** https://personal-expense-tracking-system-chi.vercel.app
 - **Demo login:** `demo@pets.com` / `password123`
-- **Latest commit:** `9295f82` (report material, diagrams, screenshots and current-month dashboard regression test; dashboard cards added in `dd291ef`)
+- **Latest commit:** `cc22d9e` (manual monthly budget limit editing via dashboard and `/api/budgets`; interactive dashboard added in `4c5a2ca`; current-month cards in `dd291ef`)
 
 ---
 
@@ -293,6 +293,7 @@ Latest result: **17 passed** (warnings only: NumPy/joblib deprecation notices, `
 | Docs endpoints | `/docs`, `/openapi.json`, `/` | `200` |
 | Dashboard feature in production UI | Loaded as real user `madhavrs2106@gmail.com` | "Income of Current Month ₹26,900 (December 2026)" and "Expenses of Current Month ₹1,420 (December 2026)" cards render alongside lifetime totals, net savings and anomalies |
 | Budget progress UI | Loaded dashboard | All 11 category budget cards display visible progress bars (e.g., Transportation 10%, Other 18%) |
+| Manual budget limit editing | Browser inline edit of Food & Dining limit + `PUT /api/budgets/{id}` | Limit updated in UI and persisted in database/dashboard summary (verified and restored to original value) |
 
 ### 10.3 Manual UI verification
 
