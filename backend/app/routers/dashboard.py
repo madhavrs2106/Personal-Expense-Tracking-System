@@ -90,6 +90,13 @@ def get_dashboard_summary(
         {"category": cat, "amount": round(float(amt), 2)}
         for cat, amt in cat_query
     ]
+    monthly_average_category_distribution = [
+        {
+            "category": item["category"],
+            "amount": round(item["amount"] / active_month_count, 2),
+        }
+        for item in category_distribution
+    ] if active_month_count else []
 
     # Budget Progress (current calendar month only, matching the "Monthly" label)
     ensure_default_budgets(db, current_user.id)
@@ -147,6 +154,7 @@ def get_dashboard_summary(
         "savings_rate": savings_rate,
         "monthly_trends": monthly_trends,
         "category_distribution": category_distribution,
+        "monthly_average_category_distribution": monthly_average_category_distribution,
         "budget_status": budget_status,
         "budget_month": budget_month.strftime("%b %Y"),
         "budget_is_current_month": (budget_month.year, budget_month.month) == (now.year, now.month),

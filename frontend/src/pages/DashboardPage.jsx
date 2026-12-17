@@ -62,6 +62,7 @@ export default function DashboardPage() {
   const [hoveredSlice, setHoveredSlice] = useState(null);
   const [pinnedSlice, setPinnedSlice] = useState(null);
   const [budgetFilter, setBudgetFilter] = useState('all');
+  const [categoryView, setCategoryView] = useState('lifetime');
   const [editingBudget, setEditingBudget] = useState(null);
   const [savingBudget, setSavingBudget] = useState(false);
   const [budgetError, setBudgetError] = useState('');
@@ -110,7 +111,11 @@ export default function DashboardPage() {
     });
   };
 
-  const distribution = summary?.category_distribution || [];
+  const distribution = (
+    categoryView === 'average'
+      ? summary?.monthly_average_category_distribution
+      : summary?.category_distribution
+  ) || [];
   const totalDistribution = distribution.reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const activeSlice = pinnedSlice !== null ? pinnedSlice : hoveredSlice;
   const activeCategory = activeSlice !== null && distribution[activeSlice] ? distribution[activeSlice] : null;
@@ -532,21 +537,42 @@ export default function DashboardPage() {
 
         {/* Category Distribution */}
         <div className="glass-card">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', gap: '10px', flexWrap: 'wrap' }}>
             <h3 style={{ fontSize: '16px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <PieIcon size={18} color="#c084fc" />
               Expense Category Distribution
             </h3>
-            {pinnedSlice !== null && (
-              <button
-                type="button"
-                className="filter-pill"
-                onClick={() => setPinnedSlice(null)}
-                title="Clear selected slice"
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              {pinnedSlice !== null && (
+                <button
+                  type="button"
+                  className="filter-pill"
+                  onClick={() => setPinnedSlice(null)}
+                  title="Clear selected slice"
+                >
+                  Clear selection
+                </button>
+              )}
+              <select
+                className="form-input"
+                aria-label="Expense category distribution view"
+                value={categoryView}
+                onChange={(e) => {
+                  setCategoryView(e.target.value);
+                  setPinnedSlice(null);
+                  setHoveredSlice(null);
+                }}
+                style={{ width: '160px', padding: '6px 10px', fontSize: '13px' }}
               >
-                Clear selection
-              </button>
-            )}
+                <option value="lifetime">Lifetime</option>
+                <option value="average">Monthly Average</option>
+              </select>
+            </div>
+          </div>
+          <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '10px' }}>
+            {categoryView === 'average'
+              ? `Average per active month (${summary?.active_month_count || 0} active month(s))`
+              : 'All recorded expenses'}
           </div>
 
           {distribution.length === 0 ? (
@@ -596,7 +622,7 @@ export default function DashboardPage() {
                   pointerEvents: 'none'
                 }}>
                   <div style={{ fontSize: '10px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {activeCategory ? activeCategory.category : 'Total Spent'}
+                    {activeCategory ? activeCategory.category : (categoryView === 'average' ? 'Monthly Average' : 'Total Spent')}
                   </div>
                   <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--text-main)', marginTop: '2px' }}>
                     ₹{Number(activeCategory ? activeCategory.amount : totalDistribution).toLocaleString('en-IN')}
