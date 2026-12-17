@@ -92,7 +92,6 @@ export default function Navbar() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <div style={{ textAlign: 'right', display: 'none' }} className="user-profile-label">
                 <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-main)' }}>{user.full_name}</div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{user.email}</div>
               </div>
               <button onClick={logout} className="btn-danger" title="Logout">
                 <LogOut size={16} />
