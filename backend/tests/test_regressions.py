@@ -56,6 +56,25 @@ def test_budget_limit_must_be_positive(limit):
         BudgetUpdate(monthly_limit=limit)
 
 
+def test_anomaly_baseline_ignores_previously_flagged_anomalies():
+    normal_history = [
+        {"amount": amount, "is_anomaly": False}
+        for amount in [800.0, 1000.0, 1200.0, 1400.0, 1600.0]
+    ]
+    first_flagged, _, _ = ml_engine.detect_anomaly(2999.0, normal_history)
+    assert first_flagged is True
+
+    # After the first 2999 expense was stored as an anomaly, another 2999
+    # transaction should still be flagged rather than absorbed into the average.
+    history_with_flagged = normal_history + [{"amount": 2999.0, "is_anomaly": True}]
+    second_flagged, _, _ = ml_engine.detect_anomaly(2999.0, history_with_flagged)
+    assert second_flagged is True
+
+    # The same stored anomaly still does not affect normal transactions much.
+    normal_flagged, _, _ = ml_engine.detect_anomaly(1200.0, history_with_flagged)
+    assert normal_flagged is False
+
+
 @pytest.fixture
 def db_session():
     from sqlalchemy import create_engine

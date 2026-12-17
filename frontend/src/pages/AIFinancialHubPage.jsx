@@ -206,7 +206,7 @@ export default function AIFinancialHubPage() {
           <h2 style={{ fontSize: '18px', fontWeight: '700' }}>3. Spending Anomaly Detection Center</h2>
         </div>
         <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginBottom: '16px' }}>
-          Monitors daily spending baseline (Average daily: ₹{anomaliesData?.average_daily_spending?.toLocaleString() || '700'}) and flags transactions exceeding expected standard deviation.
+          Compares each new expense against your normal (non-flagged) past transactions (Average daily: ₹{anomaliesData?.average_daily_spending?.toLocaleString() || '700'}) and flags unusually high amounts.
         </p>
 
         {loading ? (

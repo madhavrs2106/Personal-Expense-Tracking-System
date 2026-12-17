@@ -167,16 +167,24 @@ class MLEngine:
     def detect_anomaly(self, amount: float, user_expenses: List[Dict]) -> Tuple[bool, float, float]:
         """
         Detects if an expense amount is an anomaly compared to past user transaction history.
+        Previously flagged anomalies are excluded from the baseline so repeated large
+        transactions do not inflate the average and hide themselves.
         Returns: (is_anomaly, anomaly_score, average_transaction_amount)
         """
-        if not user_expenses or len(user_expenses) < 3:
-            # Not enough baseline data, flag if exceptionally high (> 5000)
+        # Only normal (non-anomaly) transactions form the baseline.
+        amounts = [
+            float(e["amount"])
+            for e in (user_expenses or [])
+            if not e.get("is_anomaly")
+        ]
+
+        if len(amounts) < 3:
+            # Not enough baseline data, flag if exceptionally high (> 2800)
             avg_daily = 700.0
             is_anomaly = amount > (avg_daily * 4)
             score = round(min(amount / (avg_daily * 4), 5.0), 2) if is_anomaly else 0.0
             return is_anomaly, score, avg_daily
 
-        amounts = [e["amount"] for e in user_expenses]
         mean_amt = np.mean(amounts)
         std_amt = np.std(amounts) if len(amounts) > 1 else mean_amt * 0.5
 
@@ -184,7 +192,7 @@ class MLEngine:
             std_amt = mean_amt * 0.3
 
         z_score = (amount - mean_amt) / std_amt
-        is_anomaly = z_score >= 2.2 or (amount >= mean_amt * 3.5 and amount > 2500)
+        is_anomaly = bool(z_score >= 2.2 or (amount >= mean_amt * 3.5 and amount > 2500))
         score = round(float(max(z_score, 0.0)), 2)
 
         return is_anomaly, score, round(float(mean_amt), 2)

@@ -39,7 +39,10 @@ def create_expense(
 
     # Detect Anomaly
     past_expenses = db.query(Expense).filter(Expense.user_id == current_user.id).all()
-    past_dicts = [{"amount": e.amount} for e in past_expenses]
+    past_dicts = [
+        {"amount": e.amount, "is_anomaly": bool(e.is_anomaly)}
+        for e in past_expenses
+    ]
     is_anomaly, anomaly_score, _ = ml_engine.detect_anomaly(expense_in.amount, past_dicts)
 
     expense = Expense(

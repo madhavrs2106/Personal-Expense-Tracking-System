@@ -226,7 +226,7 @@ Forecast quality was not benchmarked against held-out real months because the de
 
 | Aspect | Implementation |
 |---|---|
-| Baseline | All of the user's past expense amounts; requires ≥ 3 past expenses |
+| Baseline | Normal (non-flagged) past expense amounts only — previously flagged anomalies are excluded so repeated large transactions do not inflate the baseline; requires ≥ 3 normal past expenses |
 | Cold start (< 3 past expenses) | Assumed daily average ₹700; flag if amount > ₹2,800 (`4 × 700`); score = `min(amount / 2800, 5.0)` |
 | Normal path | `z = (amount − mean) / std`; if std = 0 uses `std = 0.3 × mean`; flag if `z ≥ 2.2` **or** (`amount ≥ 3.5 × mean` and `amount > ₹2,500`); score = `max(z, 0)` rounded to 2 decimals |
 | Storage | `is_anomaly` and `anomaly_score` persisted on the expense row at creation time |
@@ -267,7 +267,7 @@ Command (from `backend/`):
 .\venv\Scripts\python.exe -m pytest tests -q
 ```
 
-Latest result: **17 passed** (warnings only: NumPy/joblib deprecation notices, `datetime.utcnow()` deprecation, and SQLAlchemy `declarative_base` notice).
+Latest result: **18 passed** (warnings only: NumPy/joblib deprecation notices, `datetime.utcnow()` deprecation, and SQLAlchemy `declarative_base` notice).
 
 | # | Test case | Purpose | Result |
 |---|---|---|---|
@@ -281,6 +281,7 @@ Latest result: **17 passed** (warnings only: NumPy/joblib deprecation notices, `
 | 13 | `test_dashboard_current_month_totals_ignore_other_months` | Dashboard current-month income/expense include only current calendar month rows while lifetime totals include all months; monthly averages divide lifetime totals by distinct active months | Pass |
 | 14–16 | `test_budget_limit_must_be_positive` (parametrized) | `BudgetUpdate` rejects monthly limits 0, −1, −500 with validation error (3 cases) | 3 Pass |
 | 17 | `test_update_budget_only_allows_owner` | Owner can update their budget limit; updating another user's budget returns 404 | Pass |
+| 18 | `test_anomaly_baseline_ignores_previously_flagged_anomalies` | A 2999 expense is flagged, and a second 2999 after the first is stored as an anomaly is still flagged because flagged expenses are excluded from the baseline; normal 1200 stays unflagged | Pass |
 
 ### 10.2 Build and deployment verification
 
