@@ -294,7 +294,7 @@ Latest result: **18 passed** (warnings only: NumPy/joblib deprecation notices, `
 | Docs endpoints | `/docs`, `/openapi.json`, `/` | `200` |
 | Dashboard feature in production UI | Loaded as real user `madhavrs2106@gmail.com` | Row 1 shows Lifetime Income, Lifetime Expenses, Lifetime Net Savings; Row 2 shows Monthly Average Income, Monthly Average Expenses, Monthly Average Net Savings and Spending Anomalies (averages computed over active months) |
 | Budget progress UI | Loaded dashboard | All 11 category budget cards display visible progress bars (e.g., Transportation 10%, Other 18%) |
-| Manual budget limit editing | Browser inline edit of Food & Dining limit + `PUT /api/budgets/{id}` | Limit updated in UI and persisted in database/dashboard summary (verified and restored to original value) |
+| Manual budget limit editing | Browser **Edit Budgets** button → edit category limit → Save Changes + `PUT /api/budgets/{id}` | Limits updated in UI and persisted in database/dashboard summary (verified and restored to original value) |
 
 ### 10.3 Manual UI verification
 
@@ -414,7 +414,7 @@ print('holdout accuracy', round(accuracy_score(y_te, pred), 3), 'macro F1', roun
 - Dashboard: lifetime income, lifetime expenses, lifetime net savings; monthly average income, expenses and net savings (across active months); anomaly count and alerts
 - Interactive dashboard controls: refresh with last-updated time, clickable metric cards, trend period filter (`3M/6M/12M/All`), income/expense series toggles, month selection with income/expense/net breakdown, interactive donut chart with clickable slices/legend, budget status filters (All/On track/Near limit/Over limit), expandable anomaly details
 - Recharts trend area chart and category distribution donut chart
-- Monthly budgets for 11 categories with progress bars (auto-created defaults) and **manual editing of each category's monthly limit** from the dashboard (inline edit → `PUT /api/budgets/{id}`); `GET`/`POST` budget endpoints also available
+- Monthly budgets for 11 categories with progress bars (auto-created defaults) and **manual editing of each category's monthly limit** from the dashboard (**Edit Budgets** button at the bottom-right of the card opens edit mode with a limit input for every category; Save Changes → `PUT /api/budgets/{id}`); `GET`/`POST` budget endpoints also available
 - AI category suggestion (TF-IDF + Logistic Regression) in the UI and API
 - Three-month expense forecast (linear trend + bands)
 - Anomaly detection (z-score/ratio heuristic) stored per expense

@@ -63,8 +63,8 @@ export default function DashboardPage() {
   const [pinnedSlice, setPinnedSlice] = useState(null);
   const [budgetFilter, setBudgetFilter] = useState('all');
   const [categoryView, setCategoryView] = useState('month');
-  const [editingBudget, setEditingBudget] = useState(null);
-  const [savingBudget, setSavingBudget] = useState(false);
+  const [editingBudgets, setEditingBudgets] = useState(null);
+  const [savingBudgets, setSavingBudgets] = useState(false);
   const [budgetError, setBudgetError] = useState('');
 
   const fetchDashboard = async (isRefresh = false) => {
@@ -153,35 +153,57 @@ export default function DashboardPage() {
     }, 0);
   };
 
-  const startEditBudget = (budget) => {
+  const startEditBudgets = () => {
     setBudgetError('');
-    setEditingBudget({ id: budget.id, value: String(budget.monthly_limit) });
+    const draft = {};
+    budgetStatus.forEach((b) => {
+      if (b.id !== undefined && b.id !== null) draft[b.id] = String(b.monthly_limit);
+    });
+    setEditingBudgets(draft);
   };
 
-  const cancelEditBudget = () => {
-    setEditingBudget(null);
+  const cancelEditBudgets = () => {
+    setEditingBudgets(null);
     setBudgetError('');
   };
 
-  const saveBudget = async (budget) => {
-    if (!editingBudget) return;
-    const limit = Number(editingBudget.value);
-    if (!Number.isFinite(limit) || limit <= 0) {
-      setBudgetError('Enter a valid monthly limit greater than 0.');
+  const saveBudgets = async () => {
+    if (!editingBudgets) return;
+    const changed = [];
+    for (const b of budgetStatus) {
+      if (b.id === undefined || b.id === null) continue;
+      const limit = Number(editingBudgets[b.id]);
+      if (!Number.isFinite(limit) || limit <= 0) {
+        setBudgetError(`Enter a valid monthly limit greater than 0 for ${b.category}.`);
+        return;
+      }
+      if (limit !== Number(b.monthly_limit)) changed.push({ budget: b, limit });
+    }
+
+    if (changed.length === 0) {
+      setEditingBudgets(null);
       return;
     }
 
-    setSavingBudget(true);
+    setSavingBudgets(true);
     setBudgetError('');
     try {
-      const res = await API.put(`/budgets/${budget.id}`, { monthly_limit: limit });
-      const savedLimit = Number(res.data.monthly_limit);
+      const results = await Promise.all(
+        changed.map(({ budget, limit }) =>
+          API.put(`/budgets/${budget.id}`, { monthly_limit: limit }).then((res) => ({
+            id: budget.id,
+            limit: Number(res.data.monthly_limit)
+          }))
+        )
+      );
+      const savedById = Object.fromEntries(results.map((r) => [r.id, r.limit]));
       setSummary((prev) => {
         if (!prev) return prev;
         return {
           ...prev,
           budget_status: (prev.budget_status || []).map((item) => {
-            if (item.id !== budget.id) return item;
+            if (!(item.id in savedById)) return item;
+            const savedLimit = savedById[item.id];
             return {
               ...item,
               monthly_limit: savedLimit,
@@ -190,12 +212,12 @@ export default function DashboardPage() {
           })
         };
       });
-      setEditingBudget(null);
+      setEditingBudgets(null);
     } catch (err) {
-      console.error('Failed to update budget limit', err);
-      setBudgetError('Could not update the budget limit. Please try again.');
+      console.error('Failed to update budget limits', err);
+      setBudgetError('Could not update the budget limits. Please try again.');
     } finally {
-      setSavingBudget(false);
+      setSavingBudgets(false);
     }
   };
 
@@ -696,7 +718,9 @@ export default function DashboardPage() {
               )}
             </div>
             <p style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '4px' }}>
-              Click the edit icon on any category to set your own monthly limit.
+              {editingBudgets !== null
+                ? 'Enter your monthly limits below, then click Save Changes.'
+                : 'Click Edit Budgets to set your own monthly limit for each category.'}
             </p>
           </div>
           {budgetStatus.length > 0 && (
@@ -740,12 +764,12 @@ export default function DashboardPage() {
         ) : (
           <div className="grid-2">
             {visibleBudgets.map((b, idx) => {
-              const isEditing = editingBudget?.id === b.id;
+              const isEditingMode = editingBudgets !== null;
               return (
                 <div key={b.id ?? idx} className="budget-row">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '13px', marginBottom: '6px' }}>
                     <span style={{ fontWeight: '600' }}>{b.category}</span>
-                    {isEditing ? (
+                    {isEditingMode ? (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>₹</span>
                         <input
@@ -753,55 +777,20 @@ export default function DashboardPage() {
                           min="1"
                           step="100"
                           className="form-input"
-                          value={editingBudget.value}
-                          onChange={(e) => setEditingBudget((prev) => ({ ...prev, value: e.target.value }))}
+                          value={editingBudgets[b.id] ?? ''}
+                          onChange={(e) => setEditingBudgets((prev) => ({ ...prev, [b.id]: e.target.value }))}
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter') saveBudget(b);
-                            if (e.key === 'Escape') cancelEditBudget();
+                            if (e.key === 'Enter') saveBudgets();
+                            if (e.key === 'Escape') cancelEditBudgets();
                           }}
-                          style={{ width: '110px', padding: '4px 8px', fontSize: '13px' }}
-                          autoFocus
+                          style={{ width: '120px', padding: '4px 8px', fontSize: '13px' }}
                           aria-label={`Monthly limit for ${b.category}`}
                         />
-                        <button
-                          type="button"
-                          className="btn-primary"
-                          style={{ padding: '5px 8px' }}
-                          onClick={() => saveBudget(b)}
-                          disabled={savingBudget}
-                          title="Save limit"
-                          aria-label={`Save ${b.category} limit`}
-                        >
-                          <Check size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          style={{ padding: '5px 8px' }}
-                          onClick={cancelEditBudget}
-                          disabled={savingBudget}
-                          title="Cancel"
-                          aria-label="Cancel editing limit"
-                        >
-                          <X size={14} />
-                        </button>
                       </div>
                     ) : (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ color: b.percentage >= 100 ? 'var(--accent-danger)' : 'var(--text-muted)' }}>
-                          ₹{Number(b.spent).toLocaleString('en-IN')} / ₹{Number(b.monthly_limit).toLocaleString('en-IN')} ({b.percentage}%)
-                        </span>
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          style={{ padding: '4px 7px' }}
-                          onClick={() => startEditBudget(b)}
-                          title={`Edit ${b.category} limit`}
-                          aria-label={`Edit ${b.category} limit`}
-                        >
-                          <Pencil size={13} />
-                        </button>
-                      </div>
+                      <span style={{ color: b.percentage >= 100 ? 'var(--accent-danger)' : 'var(--text-muted)' }}>
+                        ₹{Number(b.spent).toLocaleString('en-IN')} / ₹{Number(b.monthly_limit).toLocaleString('en-IN')} ({b.percentage}%)
+                      </span>
                     )}
                   </div>
                   <div style={{ width: '100%', height: '8px', background: 'rgba(0,0,0,0.2)', borderRadius: '4px', overflow: 'hidden' }}>
@@ -816,6 +805,45 @@ export default function DashboardPage() {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {budgetStatus.length > 0 && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px', flexWrap: 'wrap' }}>
+            {editingBudgets === null ? (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={startEditBudgets}
+                aria-label="Edit budget limits"
+              >
+                <Pencil size={14} />
+                Edit Budgets
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={cancelEditBudgets}
+                  disabled={savingBudgets}
+                  aria-label="Cancel editing budget limits"
+                >
+                  <X size={14} />
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={saveBudgets}
+                  disabled={savingBudgets}
+                  aria-label="Save budget limits"
+                >
+                  <Check size={14} />
+                  {savingBudgets ? 'Saving...' : 'Save Changes'}
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>
