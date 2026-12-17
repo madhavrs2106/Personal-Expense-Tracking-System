@@ -183,6 +183,20 @@ export default function AIFinancialHubPage() {
             </LineChart>
           </ResponsiveContainer>
         </div>
+
+        <div style={{
+          marginTop: '12px',
+          padding: '10px 12px',
+          background: 'rgba(14, 165, 233, 0.08)',
+          border: '1px solid var(--border-color)',
+          borderRadius: 'var(--radius-md)',
+          fontSize: '12px',
+          color: 'var(--text-muted)',
+          lineHeight: 1.5
+        }}>
+          <strong style={{ color: 'var(--text-main)' }}>NOTE:</strong>{' '}
+          Up line = spending increasing. Down line = spending decreasing. Green = past months, purple = forecast, red/cyan = high/low range.
+        </div>
       </div>
 
       {/* 3. Spending Anomaly Detection */}
