@@ -98,6 +98,16 @@ def get_dashboard_summary(
         for item in category_distribution
     ] if active_month_count else []
 
+    current_month_cat_query = db.query(Expense.category, func.sum(Expense.amount)).filter(
+        Expense.user_id == current_user.id,
+        Expense.date >= current_month_start,
+        Expense.date < current_month_end,
+    ).group_by(Expense.category).all()
+    current_month_category_distribution = [
+        {"category": cat, "amount": round(float(amt), 2)}
+        for cat, amt in current_month_cat_query
+    ]
+
     # Budget Progress (current calendar month only, matching the "Monthly" label)
     ensure_default_budgets(db, current_user.id)
 
@@ -155,6 +165,7 @@ def get_dashboard_summary(
         "monthly_trends": monthly_trends,
         "category_distribution": category_distribution,
         "monthly_average_category_distribution": monthly_average_category_distribution,
+        "current_month_category_distribution": current_month_category_distribution,
         "budget_status": budget_status,
         "budget_month": budget_month.strftime("%b %Y"),
         "budget_is_current_month": (budget_month.year, budget_month.month) == (now.year, now.month),

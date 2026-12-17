@@ -62,7 +62,7 @@ export default function DashboardPage() {
   const [hoveredSlice, setHoveredSlice] = useState(null);
   const [pinnedSlice, setPinnedSlice] = useState(null);
   const [budgetFilter, setBudgetFilter] = useState('all');
-  const [categoryView, setCategoryView] = useState('lifetime');
+  const [categoryView, setCategoryView] = useState('month');
   const [editingBudget, setEditingBudget] = useState(null);
   const [savingBudget, setSavingBudget] = useState(false);
   const [budgetError, setBudgetError] = useState('');
@@ -114,7 +114,9 @@ export default function DashboardPage() {
   const distribution = (
     categoryView === 'average'
       ? summary?.monthly_average_category_distribution
-      : summary?.category_distribution
+      : categoryView === 'month'
+        ? summary?.current_month_category_distribution
+        : summary?.category_distribution
   ) || [];
   const totalDistribution = distribution.reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const activeSlice = pinnedSlice !== null ? pinnedSlice : hoveredSlice;
@@ -564,6 +566,7 @@ export default function DashboardPage() {
                 }}
                 style={{ width: '160px', padding: '6px 10px', fontSize: '13px' }}
               >
+                <option value="month">This Month</option>
                 <option value="lifetime">Lifetime</option>
                 <option value="average">Monthly Average</option>
               </select>
@@ -572,12 +575,14 @@ export default function DashboardPage() {
           <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '10px' }}>
             {categoryView === 'average'
               ? `Average per active month (${summary?.active_month_count || 0} active month(s))`
-              : 'All recorded expenses'}
+              : categoryView === 'month'
+                ? (summary?.current_month_label || 'This month')
+                : 'All recorded expenses'}
           </div>
 
           {distribution.length === 0 ? (
             <div style={{ height: '260px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
-              No expenses recorded yet.
+              {categoryView === 'month' ? 'No expenses recorded this month.' : 'No expenses recorded yet.'}
             </div>
           ) : (
             <>
@@ -622,7 +627,7 @@ export default function DashboardPage() {
                   pointerEvents: 'none'
                 }}>
                   <div style={{ fontSize: '10px', color: 'var(--text-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {activeCategory ? activeCategory.category : (categoryView === 'average' ? 'Monthly Average' : 'Total Spent')}
+                    {activeCategory ? activeCategory.category : (categoryView === 'average' ? 'Monthly Average' : categoryView === 'month' ? 'This Month' : 'Total Spent')}
                   </div>
                   <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--text-main)', marginTop: '2px' }}>
                     ₹{Number(activeCategory ? activeCategory.amount : totalDistribution).toLocaleString('en-IN')}

@@ -138,6 +138,9 @@ def test_dashboard_current_month_totals_ignore_other_months(db_session):
         for item in summary["monthly_average_category_distribution"]
     }
     assert avg_categories == {"Food & Dining": 175.0, "Housing": 6000.0}
+    assert summary["current_month_category_distribution"] == [
+        {"category": "Food & Dining", "amount": 350.0}
+    ]
 
 
 def test_update_budget_only_allows_owner(db_session):
