@@ -5,7 +5,7 @@ Source of truth for the project document. Every feature described here exists in
 - **Repository:** https://github.com/madhavrs2106/Personal-Expense-Tracking-System
 - **Live deployment:** https://personal-expense-tracking-system-chi.vercel.app
 - **Demo login:** `demo@pets.com` / `password123`
-- **Latest commit:** `5623d59` (navbar profile label hides email; category distribution defaults to This Month in `85d9999`; anomaly detection baseline fix in `12fde08`; dashboard lifetime + monthly-average cards in `906fc4f`; manual budget limit editing in `cc22d9e`)
+- **Latest commit:** `4561537` (trend chart fills gap months and shows up to 6 X-axis verticals; navbar profile label hides email in `5623d59`; category distribution defaults to This Month in `85d9999`; anomaly detection baseline fix in `12fde08`; dashboard lifetime + monthly-average cards in `906fc4f`; manual budget limit editing in `cc22d9e`)
 
 ---
 
