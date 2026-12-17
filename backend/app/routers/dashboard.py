@@ -70,6 +70,22 @@ def get_dashboard_summary(
         key=lambda t: datetime.strptime(t["month"], "%b %Y")
     )
 
+    # Fill calendar months with no activity so the chart shows a continuous
+    # monthly axis (e.g. Jul, Aug, Sep, Oct, Nov, Dec) instead of skipping gaps.
+    if monthly_trends:
+        first_month = datetime.strptime(monthly_trends[0]["month"], "%b %Y")
+        last_month = datetime.strptime(monthly_trends[-1]["month"], "%b %Y")
+        trends_by_month = {t["month"]: t for t in monthly_trends}
+        filled_trends = []
+        cursor = first_month
+        while cursor <= last_month:
+            label = cursor.strftime("%b %Y")
+            filled_trends.append(
+                trends_by_month.get(label, {"month": label, "income": 0.0, "expense": 0.0})
+            )
+            cursor = _next_month_start(cursor)
+        monthly_trends = filled_trends
+
     # Monthly averages across distinct months that have any recorded activity.
     active_months = {
         (inc.date.year, inc.date.month) for inc in incomes if inc.date is not None

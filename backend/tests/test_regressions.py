@@ -141,6 +141,16 @@ def test_dashboard_current_month_totals_ignore_other_months(db_session):
     assert summary["current_month_category_distribution"] == [
         {"category": "Food & Dining", "amount": 350.0}
     ]
+    # Trends include gap months between the first and last activity month.
+    trend_months = [t["month"] for t in summary["monthly_trends"]]
+    gap_month_start = (previous_month.replace(day=1) + timedelta(days=32)).replace(day=1)
+    assert trend_months == [
+        previous_month.strftime("%b %Y"),
+        gap_month_start.strftime("%b %Y"),
+        this_month.strftime("%b %Y"),
+    ]
+    gap_row = summary["monthly_trends"][1]
+    assert gap_row["income"] == 0.0 and gap_row["expense"] == 0.0
 
 
 def test_update_budget_only_allows_owner(db_session):

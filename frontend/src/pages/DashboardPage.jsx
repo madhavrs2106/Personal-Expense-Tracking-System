@@ -103,6 +103,15 @@ export default function DashboardPage() {
     || (trends.length > 0 ? trends[trends.length - 1] : null);
   const focusedMonth = focusedTrend?.month;
 
+  // X-axis shows at most 6 vertical ticks/labels, evenly spaced including first and last.
+  const trendTicks = (() => {
+    if (trends.length <= 6) return trends.map((t) => t.month);
+    const step = (trends.length - 1) / 5;
+    const indices = new Set();
+    for (let i = 0; i < 6; i += 1) indices.add(Math.round(i * step));
+    return [...indices].sort((a, b) => a - b).map((i) => trends[i].month);
+  })();
+
   const toggleSeries = (key) => {
     setVisibleSeries((prev) => {
       const next = { ...prev, [key]: !prev[key] };
@@ -457,7 +466,13 @@ export default function DashboardPage() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
-                  <XAxis dataKey="month" stroke="var(--text-muted)" fontSize={12} />
+                  <XAxis
+                    dataKey="month"
+                    stroke="var(--text-muted)"
+                    fontSize={12}
+                    ticks={trendTicks}
+                    interval={0}
+                  />
                   <YAxis stroke="var(--text-muted)" fontSize={12} />
                   <Tooltip
                     contentStyle={{ background: 'var(--bg-primary)', border: '1px solid var(--border-color)', borderRadius: '8px' }}
