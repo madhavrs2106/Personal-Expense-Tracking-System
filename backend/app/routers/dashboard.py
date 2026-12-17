@@ -70,6 +70,17 @@ def get_dashboard_summary(
         key=lambda t: datetime.strptime(t["month"], "%b %Y")
     )
 
+    # Monthly averages across distinct months that have any recorded activity.
+    active_months = {
+        (inc.date.year, inc.date.month) for inc in incomes if inc.date is not None
+    } | {
+        (exp.date.year, exp.date.month) for exp in expenses if exp.date is not None
+    }
+    active_month_count = len(active_months)
+    monthly_average_income = total_income / active_month_count if active_month_count else 0.0
+    monthly_average_expense = total_expense / active_month_count if active_month_count else 0.0
+    monthly_average_net_savings = net_savings / active_month_count if active_month_count else 0.0
+
     # Category Distribution
     cat_query = db.query(Expense.category, func.sum(Expense.amount)).filter(
         Expense.user_id == current_user.id
@@ -142,5 +153,9 @@ def get_dashboard_summary(
         "current_month_income": round(float(current_month_income), 2),
         "current_month_expense": round(float(current_month_expense), 2),
         "current_month_label": now.strftime("%B %Y"),
+        "active_month_count": active_month_count,
+        "monthly_average_income": round(float(monthly_average_income), 2),
+        "monthly_average_expense": round(float(monthly_average_expense), 2),
+        "monthly_average_net_savings": round(float(monthly_average_net_savings), 2),
         "anomaly_count": anomaly_count
     }

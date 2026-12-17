@@ -110,6 +110,10 @@ def test_dashboard_current_month_totals_ignore_other_months(db_session):
     assert summary["total_income"] == 90000.0
     assert summary["total_expense"] == 12350.0
     assert summary["current_month_label"] == datetime.utcnow().strftime("%B %Y")
+    assert summary["active_month_count"] == 2
+    assert summary["monthly_average_income"] == 45000.0
+    assert summary["monthly_average_expense"] == 6175.0
+    assert summary["monthly_average_net_savings"] == 38825.0
 
 
 def test_update_budget_only_allows_owner(db_session):

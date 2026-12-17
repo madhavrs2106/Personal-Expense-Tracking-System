@@ -306,28 +306,28 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Metrics Row */}
+      {/* Lifetime Metrics Row */}
       <div className="grid-3" style={{ marginBottom: '24px' }}>
         <MetricCard
-          title="Income of Current Month"
-          amount={summary?.current_month_income}
-          icon={Wallet}
+          title="Lifetime Income"
+          amount={summary?.total_income}
+          icon={TrendingUp}
           color="#10b981"
-          subtitle={summary?.current_month_label || 'This month'}
-          badge={{ text: 'This Month', type: 'success' }}
+          subtitle="All recorded income"
+          badge={{ text: 'Lifetime', type: 'success' }}
           onClick={() => navigateTo('transactions')}
         />
         <MetricCard
-          title="Expenses of Current Month"
-          amount={summary?.current_month_expense}
-          icon={CalendarDays}
+          title="Lifetime Expenses"
+          amount={summary?.total_expense}
+          icon={TrendingDown}
           color="#ef4444"
-          subtitle={summary?.current_month_label || 'This month'}
-          badge={{ text: 'This Month', type: 'danger' }}
+          subtitle="All recorded expenses"
+          badge={{ text: 'Lifetime', type: 'danger' }}
           onClick={() => navigateTo('transactions')}
         />
         <MetricCard
-          title="Net Savings"
+          title="Lifetime Net Savings"
           amount={summary?.net_savings}
           icon={PiggyBank}
           color="#6366f1"
@@ -335,23 +335,36 @@ export default function DashboardPage() {
           badge={{ text: `${summary?.savings_rate}% Saved`, type: 'info' }}
           onClick={() => navigateTo('ai-hub')}
         />
+      </div>
+
+      {/* Monthly Average Metrics Row */}
+      <div className="grid-4" style={{ marginBottom: '24px' }}>
         <MetricCard
-          title="Total Income"
-          amount={summary?.total_income}
-          icon={TrendingUp}
+          title="Monthly Average Income"
+          amount={summary?.monthly_average_income}
+          icon={Wallet}
           color="#10b981"
-          subtitle="Lifetime recorded income"
-          badge={{ text: 'Income', type: 'success' }}
+          subtitle={`Across ${summary?.active_month_count || 0} active month(s)`}
+          badge={{ text: 'Avg / Month', type: 'success' }}
           onClick={() => navigateTo('transactions')}
         />
         <MetricCard
-          title="Total Expenses"
-          amount={summary?.total_expense}
-          icon={TrendingDown}
+          title="Monthly Average Expenses"
+          amount={summary?.monthly_average_expense}
+          icon={CalendarDays}
           color="#ef4444"
-          subtitle="Lifetime expenses"
-          badge={{ text: 'Expenses', type: 'danger' }}
+          subtitle={`Across ${summary?.active_month_count || 0} active month(s)`}
+          badge={{ text: 'Avg / Month', type: 'danger' }}
           onClick={() => navigateTo('transactions')}
+        />
+        <MetricCard
+          title="Monthly Average Net Savings"
+          amount={summary?.monthly_average_net_savings}
+          icon={PiggyBank}
+          color="#6366f1"
+          subtitle="Average net per active month"
+          badge={{ text: 'Avg / Month', type: 'info' }}
+          onClick={() => navigateTo('ai-hub')}
         />
         <MetricCard
           title="Spending Anomalies"

@@ -26,7 +26,7 @@ Source of truth for the project document. Every feature described here exists in
 
 ## 2. Abstract (draft)
 
-PETS (Personal Expense Tracking System) is a full-stack, AI-assisted personal finance web application. Users register or sign in with email and password, record income and expense transactions, and view an interactive dashboard with lifetime and current-month totals, income-versus-expense trends, category distribution, monthly category budget progress and anomaly alerts. The system applies machine learning in three places: a TF-IDF + Logistic Regression text classifier suggests an expense category from the transaction title, a linear-trend model with volatility bands forecasts the next three months of spending, and a z-score rule flags unusually large transactions at insert time. The frontend is a React + Vite single-page application, the backend is a FastAPI REST API, and both are deployed together on Vercel Services with Supabase PostgreSQL as the production database.
+PETS (Personal Expense Tracking System) is a full-stack, AI-assisted personal finance web application. Users register or sign in with email and password, record income and expense transactions, and view an interactive dashboard with lifetime totals, monthly-average income/expenses/net savings, income-versus-expense trends, category distribution, monthly category budget progress and anomaly alerts. The system applies machine learning in three places: a TF-IDF + Logistic Regression text classifier suggests an expense category from the transaction title, a linear-trend model with volatility bands forecasts the next three months of spending, and a z-score rule flags unusually large transactions at insert time. The frontend is a React + Vite single-page application, the backend is a FastAPI REST API, and both are deployed together on Vercel Services with Supabase PostgreSQL as the production database.
 
 ---
 
@@ -143,7 +143,7 @@ Defined in the ORM models but not currently referenced by any foreign key — ca
 ### Implemented user-facing features
 
 1. **Authentication** — register a new account, sign in with email/password, JWT-protected endpoints; demo credentials shown on login screen.
-2. **Dashboard** — six metric cards: *Income of Current Month*, *Expenses of Current Month*, *Net Savings* (with savings rate), *Total Income* (lifetime), *Total Expenses* (lifetime), *Spending Anomalies* count; anomaly alert banner; monthly income-vs-expense bar chart; expense category distribution pie chart; monthly category budget progress bars.
+2. **Dashboard** — seven metric cards in two rows: **Row 1 (3 cards):** *Lifetime Income*, *Lifetime Expenses*, *Lifetime Net Savings* (with savings rate); **Row 2 (4 cards):** *Monthly Average Income*, *Monthly Average Expenses*, *Monthly Average Net Savings* (averaged over distinct months with recorded activity), and *Spending Anomalies* count; anomaly alert banner with expandable details; interactive monthly income-vs-expense trend chart; interactive category distribution donut chart; monthly category budget progress bars with manual limit editing.
 3. **Transactions** — add expense or income from a modal, AI category suggestion while typing an expense title, date and notes, list view with search, category filter, and delete (expenses also support update via API).
 4. **Smart Hub (AI)** — interactive category prediction with top-3 confidence scores; three-month expense forecast chart with lower/upper bounds; anomaly detection center listing flagged expenses with severity and average daily spending.
 
@@ -166,7 +166,7 @@ Base URL (production): `https://personal-expense-tracking-system-chi.vercel.app`
 | GET | `/api/incomes` | Yes | Optional query params `search`, `category` | Array of `IncomeOut` |
 | POST | `/api/incomes` | Yes | `{title, amount, category?, date?, notes?}` | `IncomeOut` |
 | DELETE | `/api/incomes/{income_id}` | Yes | Delete own income | `{"message":"Income deleted successfully"}` |
-| GET | `/api/dashboard/summary` | Yes | Aggregated dashboard data | `total_income`, `total_expense`, `net_savings`, `savings_rate`, `monthly_trends`, `category_distribution`, `budget_status` (items include `id`, `category`, `monthly_limit`, `spent`, `percentage`), `budget_month`, `budget_is_current_month`, `current_month_income`, `current_month_expense`, `current_month_label`, `anomaly_count` |
+| GET | `/api/dashboard/summary` | Yes | Aggregated dashboard data | `total_income`, `total_expense`, `net_savings`, `savings_rate`, `monthly_trends`, `category_distribution`, `budget_status` (items include `id`, `category`, `monthly_limit`, `spent`, `percentage`), `budget_month`, `budget_is_current_month`, `current_month_income`, `current_month_expense`, `current_month_label`, `active_month_count`, `monthly_average_income`, `monthly_average_expense`, `monthly_average_net_savings`, `anomaly_count` |
 | GET | `/api/budgets` | Yes | List current user's category budgets (auto-creates defaults if missing) | Array of `BudgetOut` (`id`, `user_id`, `category`, `monthly_limit`) |
 | POST | `/api/budgets` | Yes | `{category, monthly_limit}` — create or update a category budget | `BudgetOut` |
 | PUT | `/api/budgets/{budget_id}` | Yes | `{monthly_limit}` (validated `> 0`); updates only a budget owned by the current user | `BudgetOut` or `404` if not found/not owned |
@@ -244,7 +244,7 @@ All files are in `docs/report/screenshots/`.
 |---|---|
 | `01-login.png` | Login page with demo credentials hint and Register link |
 | `02-register.png` | Registration form (Create PETS Account) |
-| `03-dashboard.png` | Dashboard for the primary account: current-month income/expense cards, net savings, lifetime totals, anomaly banner, trend chart, category pie, monthly budget progress |
+| `03-dashboard.png` | Dashboard for the primary account: lifetime cards (income, expenses, net savings), monthly-average cards (income, expenses, net savings, anomalies), anomaly banner, interactive trend chart, category donut, editable monthly budgets |
 | `04-add-expense.png` | Add Transaction modal (Expense) with title "Starbucks Coffee", amount 350, and AI-suggested category |
 | `05-add-income.png` | Add Transaction modal switched to Income with salary example |
 | `06-transactions.png` | Transaction history page with search/category filter and delete actions |
@@ -278,7 +278,7 @@ Latest result: **17 passed** (warnings only: NumPy/joblib deprecation notices, `
 | 5 | `test_average_daily_spending_groups_by_day` | Average daily spend groups multiple transactions by calendar day (100+200 on day 1, 300 on day 2 → 300) | Pass |
 | 6–11 | `test_amounts_must_be_positive` (parametrized) | Both `ExpenseCreate` and `IncomeCreate` reject amounts 0, −1, −500 with validation error (2 models × 3 amounts = 6 tests) | 6 Pass |
 | 12 | `test_ensure_default_budgets_creates_them_once` | Default budgets created exactly once per user (11 categories) and are idempotent | Pass |
-| 13 | `test_dashboard_current_month_totals_ignore_other_months` | Dashboard current-month income/expense include only current calendar month rows while lifetime totals include all months | Pass |
+| 13 | `test_dashboard_current_month_totals_ignore_other_months` | Dashboard current-month income/expense include only current calendar month rows while lifetime totals include all months; monthly averages divide lifetime totals by distinct active months | Pass |
 | 14–16 | `test_budget_limit_must_be_positive` (parametrized) | `BudgetUpdate` rejects monthly limits 0, −1, −500 with validation error (3 cases) | 3 Pass |
 | 17 | `test_update_budget_only_allows_owner` | Owner can update their budget limit; updating another user's budget returns 404 | Pass |
 
@@ -291,7 +291,7 @@ Latest result: **17 passed** (warnings only: NumPy/joblib deprecation notices, `
 | Production login | `POST /api/auth/login` with `demo@pets.com` / `password123` | `200` with bearer `access_token` |
 | Authenticated endpoints | `/api/auth/me`, `/api/expenses`, `/api/incomes`, `/api/dashboard/summary`, `/api/ml/forecast`, `/api/ml/anomalies`, `/api/ml/predict-category` | All `200` (one transient network reset retried successfully) |
 | Docs endpoints | `/docs`, `/openapi.json`, `/` | `200` |
-| Dashboard feature in production UI | Loaded as real user `madhavrs2106@gmail.com` | "Income of Current Month ₹26,900 (December 2026)" and "Expenses of Current Month ₹1,420 (December 2026)" cards render alongside lifetime totals, net savings and anomalies |
+| Dashboard feature in production UI | Loaded as real user `madhavrs2106@gmail.com` | Row 1 shows Lifetime Income, Lifetime Expenses, Lifetime Net Savings; Row 2 shows Monthly Average Income, Monthly Average Expenses, Monthly Average Net Savings and Spending Anomalies (averages computed over active months) |
 | Budget progress UI | Loaded dashboard | All 11 category budget cards display visible progress bars (e.g., Transportation 10%, Other 18%) |
 | Manual budget limit editing | Browser inline edit of Food & Dining limit + `PUT /api/budgets/{id}` | Limit updated in UI and persisted in database/dashboard summary (verified and restored to original value) |
 
@@ -410,7 +410,7 @@ print('holdout accuracy', round(accuracy_score(y_te, pred), 3), 'macro F1', roun
 ### Implemented and demonstrable
 - Email/password registration and login with JWT protection
 - Expense + income CRUD (income: create/list/delete; expense: create/list/update API/delete)
-- Dashboard: current-month income, current-month expenses, net savings, lifetime income/expenses, anomaly count, alerts
+- Dashboard: lifetime income, lifetime expenses, lifetime net savings; monthly average income, expenses and net savings (across active months); anomaly count and alerts
 - Interactive dashboard controls: refresh with last-updated time, clickable metric cards, trend period filter (`3M/6M/12M/All`), income/expense series toggles, month selection with income/expense/net breakdown, interactive donut chart with clickable slices/legend, budget status filters (All/On track/Near limit/Over limit), expandable anomaly details
 - Recharts trend area chart and category distribution donut chart
 - Monthly budgets for 11 categories with progress bars (auto-created defaults) and **manual editing of each category's monthly limit** from the dashboard (inline edit → `PUT /api/budgets/{id}`); `GET`/`POST` budget endpoints also available
@@ -432,7 +432,7 @@ print('holdout accuracy', round(accuracy_score(y_te, pred), 3), 'macro F1', roun
 
 ## 14. Conclusion (draft)
 
-PETS demonstrates an end-to-end, cloud-deployed personal finance application that combines a modern React interface with a FastAPI/SQLAlchemy backend and a Supabase PostgreSQL database. The system successfully delivers secure per-user transaction management, a comprehensive dashboard including current-month and lifetime metrics, budget progress tracking, and practical ML-assisted features for category suggestion, expense forecasting and anomaly detection. Testing shows the core API logic and regression behaviors pass automated tests, and production verification confirms the full stack is operational. The main limitation identified is the small labelled dataset for the category classifier; expanding real training data and adding the planned future-scope features (reports export, editable budgets, ML-driven budget recommendations) are the natural next steps.
+PETS demonstrates an end-to-end, cloud-deployed personal finance application that combines a modern React interface with a FastAPI/SQLAlchemy backend and a Supabase PostgreSQL database. The system successfully delivers secure per-user transaction management, a comprehensive interactive dashboard including lifetime and monthly-average metrics, editable budget progress tracking, and practical ML-assisted features for category suggestion, expense forecasting and anomaly detection. Testing shows the core API logic and regression behaviors pass automated tests, and production verification confirms the full stack is operational. The main limitation identified is the small labelled dataset for the category classifier; expanding real training data and adding the planned future-scope features (reports export, ML-driven budget recommendations) are the natural next steps.
 
 ---
 
