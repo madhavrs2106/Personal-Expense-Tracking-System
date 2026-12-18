@@ -107,7 +107,7 @@ export default function TransactionsPage() {
           </div>
 
           {/* Search & Category Filter */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, maxWidth: '500px' }}>
+          <div className="tx-filters" style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, maxWidth: '500px' }}>
             <div style={{ position: 'relative', flex: 1 }}>
               <Search size={16} color="var(--text-muted)" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
               <input
@@ -123,7 +123,7 @@ export default function TransactionsPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Filter size={16} color="var(--text-muted)" />
               <select
-                className="form-input"
+                className="form-input tx-category-select"
                 style={{ width: '160px' }}
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}

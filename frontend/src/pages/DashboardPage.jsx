@@ -233,7 +233,7 @@ export default function DashboardPage() {
             Here is your financial overview and AI-driven expense insights.
           </p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+        <div className="page-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           {lastUpdated && (
             <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
               Updated {lastUpdated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
@@ -464,7 +464,7 @@ export default function DashboardPage() {
             <span style={{ fontSize: '11.5px', color: 'var(--text-dim)' }}>Click a month point or chip to inspect</span>
           </div>
 
-          <div style={{ width: '100%', height: '230px' }}>
+          <div className="chart-box trend-chart-box" style={{ width: '100%', height: '230px' }}>
             {trends.length === 0 ? (
               <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
                 No monthly activity yet. Add a transaction to see trends.
@@ -530,7 +530,7 @@ export default function DashboardPage() {
           {/* Month chips + selected month breakdown */}
           {trends.length > 0 && (
             <>
-              <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '6px', marginTop: '10px' }}>
+              <div className="chip-scroll" style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '6px', marginTop: '10px' }}>
                 {trends.map((t) => (
                   <button
                     key={t.month}
@@ -623,7 +623,7 @@ export default function DashboardPage() {
             </div>
           ) : (
             <>
-              <div style={{ position: 'relative', width: '100%', height: '250px' }}>
+              <div className="chart-box donut-chart-box" style={{ position: 'relative', width: '100%', height: '250px' }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie

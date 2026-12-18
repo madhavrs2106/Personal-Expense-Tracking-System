@@ -165,7 +165,7 @@ export default function AIFinancialHubPage() {
           Predicts future monthly expense projections and bounds based on historical spending data.
         </p>
 
-        <div style={{ width: '100%', height: '280px' }}>
+        <div className="chart-box" style={{ width: '100%', height: '280px' }}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={combinedChartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />

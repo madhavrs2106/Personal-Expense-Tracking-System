@@ -21,20 +21,21 @@ export default function Navbar() {
       top: 0,
       zIndex: 100
     }}>
-      <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px' }}>
+      <div className="container navbar-inner" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px' }}>
         {/* Brand Logo with Custom Uploaded Logo Image */}
         <div onClick={() => handleNavClick(user ? 'dashboard' : 'auth')} style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none', cursor: 'pointer' }}>
           <img 
             src="/logo.png" 
             alt="PETS Logo" 
+            className="brand-logo"
             style={{ width: '42px', height: '42px', objectFit: 'contain' }} 
             onError={(e) => {
               e.target.style.display = 'none';
             }}
           />
           <div>
-            <h2 className="brand-font" style={{ fontSize: '20px', fontWeight: '800', lineHeight: '1', color: 'var(--text-main)' }}>PETS</h2>
-            <span style={{ fontSize: '10px', color: 'var(--text-muted)', letterSpacing: '1px', textTransform: 'uppercase' }}>AI Expense Tracker</span>
+            <h2 className="brand-font brand-title" style={{ fontSize: '20px', fontWeight: '800', lineHeight: '1', color: 'var(--text-main)' }}>PETS</h2>
+            <span className="brand-subtitle" style={{ fontSize: '10px', color: 'var(--text-muted)', letterSpacing: '1px', textTransform: 'uppercase' }}>AI Expense Tracker</span>
           </div>
         </div>
 
@@ -102,6 +103,8 @@ export default function Navbar() {
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="btn-secondary mobile-toggle-btn"
                 style={{ padding: '8px' }}
+                aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? '✕' : '☰'}
               </button>
@@ -114,37 +117,78 @@ export default function Navbar() {
 
       {/* Mobile Drawer Menu */}
       {user && mobileMenuOpen && (
-        <div style={{
-          background: 'var(--bg-primary)',
-          borderBottom: '1px solid var(--border-color)',
-          padding: '16px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '10px'
-        }} className="mobile-drawer">
+        <div
+          className="mobile-drawer"
+          style={{
+            background: 'var(--bg-primary)',
+            borderBottom: '1px solid var(--border-color)',
+            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px'
+          }}
+        >
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            paddingBottom: '10px',
+            marginBottom: '2px',
+            borderBottom: '1px solid var(--border-color)'
+          }}>
+            <div style={{
+              width: '34px',
+              height: '34px',
+              borderRadius: '50%',
+              background: 'rgba(14, 165, 233, 0.15)',
+              color: 'var(--accent-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: '700',
+              fontSize: '14px',
+              flexShrink: 0
+            }}>
+              {(user.full_name || 'U').trim().charAt(0).toUpperCase()}
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {user.full_name}
+              </div>
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Signed in</div>
+            </div>
+          </div>
+
+          {[
+            { page: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
+            { page: 'transactions', label: 'Transactions', Icon: Receipt },
+            { page: 'ai-hub', label: 'Smart Hub', Icon: Cpu }
+          ].map(({ page, label, Icon }) => (
+            <button
+              key={page}
+              onClick={() => handleNavClick(page)}
+              className="btn-secondary"
+              style={{
+                width: '100%',
+                justifyContent: 'flex-start',
+                background: isActive(page) ? 'rgba(14, 165, 233, 0.15)' : 'transparent',
+                color: isActive(page) ? 'var(--accent-primary)' : 'var(--text-main)',
+                borderColor: isActive(page) ? 'rgba(14, 165, 233, 0.4)' : 'var(--border-color)'
+              }}
+              aria-current={isActive(page) ? 'page' : undefined}
+            >
+              <Icon size={18} />
+              <span>{label}</span>
+            </button>
+          ))}
+
           <button
-            onClick={() => handleNavClick('dashboard')}
+            onClick={logout}
             className="btn-secondary"
-            style={{ width: '100%', justifyContent: 'flex-start' }}
+            style={{ width: '100%', justifyContent: 'flex-start', color: 'var(--accent-danger)' }}
           >
-            <LayoutDashboard size={18} />
-            <span>Dashboard</span>
-          </button>
-          <button
-            onClick={() => handleNavClick('transactions')}
-            className="btn-secondary"
-            style={{ width: '100%', justifyContent: 'flex-start' }}
-          >
-            <Receipt size={18} />
-            <span>Transactions</span>
-          </button>
-          <button
-            onClick={() => handleNavClick('ai-hub')}
-            className="btn-secondary"
-            style={{ width: '100%', justifyContent: 'flex-start' }}
-          >
-            <Cpu size={18} />
-            <span>AI Insights</span>
+            <LogOut size={18} />
+            <span>Logout</span>
           </button>
         </div>
       )}

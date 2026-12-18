@@ -34,7 +34,7 @@ export default function MetricCard({ title, amount, icon: Icon, color, subtitle,
         )}
       </div>
 
-      <div style={{ fontSize: '26px', fontWeight: '700', color: 'var(--text-main)', marginBottom: '6px' }}>
+      <div className="metric-value" style={{ fontSize: '26px', fontWeight: '700', color: 'var(--text-main)', marginBottom: '6px' }}>
         {prefix}{typeof amount === 'number' ? amount.toLocaleString('en-IN') : '0'}
       </div>
 

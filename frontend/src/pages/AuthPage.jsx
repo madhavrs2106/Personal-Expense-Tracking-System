@@ -32,7 +32,7 @@ export default function AuthPage() {
 
   return (
     <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '80vh' }}>
-      <div className="glass-card" style={{ width: '100%', maxWidth: '440px', padding: '36px' }}>
+      <div className="glass-card auth-card" style={{ width: '100%', maxWidth: '440px', padding: '36px' }}>
         {/* Brand Logo with Custom Logo Image */}
         <div style={{ textAlign: 'center', marginBottom: '28px' }}>
           <img 
